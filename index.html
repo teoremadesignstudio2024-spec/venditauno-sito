@@ -714,6 +714,8 @@ function loadYT() {
   });
   return yt.api;
 }
+// Niente sottotitoli di YouTube, nemmeno quelli automatici.
+function noCaptions(p) { try { p.unloadModule('captions'); p.unloadModule('cc'); p.setOption('captions', 'track', {}); } catch (e) {} }
 function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 function vState(playing) {
   document.getElementById('vcover').classList.toggle('hide', playing);
@@ -734,10 +736,10 @@ function openVideo(id) {
     if (!document.getElementById('modal-video').classList.contains('open')) return;
     yt.player = new YT.Player('ytp', {
       videoId: id, host: 'https://www.youtube-nocookie.com',
-      playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1, autoplay: 1 },
+      playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1, autoplay: 1, cc_load_policy: 0 },
       events: {
-        onReady: function (e) { cover.classList.remove('wait'); e.target.playVideo(); },
-        onStateChange: function (e) { vState(e.data === 1 || e.data === 3); if (e.data === 0) e.target.seekTo(0, true), e.target.pauseVideo(); }
+        onReady: function (e) { cover.classList.remove('wait'); noCaptions(e.target); e.target.playVideo(); },
+        onStateChange: function (e) { if (e.data === 1) noCaptions(e.target); vState(e.data === 1 || e.data === 3); if (e.data === 0) e.target.seekTo(0, true), e.target.pauseVideo(); }
       }
     });
     clearInterval(yt.timer);
