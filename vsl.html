@@ -88,9 +88,8 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 /* Player nostro: niente titolo, logo o consigliati di YouTube */
 .vbox { margin: clamp(28px, 4vw, 44px) auto 0; border-radius: 28px; padding: 12px; }
 .vstage { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; }
-/* L'iframe è alto il doppio e centrato: il video riempie il riquadro, mentre titolo, canale e logo di YouTube
-   (in alto e in basso nell'iframe) finiscono fuori dal riquadro e non si vedono. */
-.vstage iframe { position: absolute; left: 0; top: -50%; width: 100%; height: 200%; border: 0; pointer-events: none; }
+/* Video intero nel riquadro, non cliccabile: in pausa e alla fine lo copre la copertina. */
+.vstage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .vshield { position: absolute; inset: 0; cursor: pointer; }
 .vcover { position: absolute; inset: 0; border: 0; padding: 0; cursor: pointer; background: #000; display: block; width: 100%; }
 .vcover img { width: 100%; height: 100%; object-fit: cover; }
@@ -209,7 +208,7 @@ function start() {
       playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1, autoplay: 1 },
       events: {
         onReady: function (e) { cover.classList.remove('wait'); e.target.playVideo(); },
-        onStateChange: function (e) { vState(e.data === 1 || e.data === 3); if (e.data === 0) e.target.seekTo(0, true), e.target.pauseVideo(); }
+        onStateChange: function (e) { if (e.data === 1) vState(true); else if (e.data !== 3) vState(false); if (e.data === 0) e.target.seekTo(0, true), e.target.pauseVideo(); }
       }
     });
     yt.timer = setInterval(function () {
