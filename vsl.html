@@ -117,6 +117,13 @@ footer nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 2
 footer a { color: var(--frost-2); text-decoration: none; }
 footer a:hover { color: #fff; }
 
+/* Schermo intero: il video il più grande possibile, la barra sotto */
+.vbox.big { position: fixed; inset: 0; z-index: 1000; margin: 0; max-width: none; border-radius: 0; padding: 0; background: #000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.vbox.big::before, .vbox.big::after { display: none; }
+.vbox.big .vstage { width: min(100vw, calc((100dvh - 64px) * 16 / 9)); border-radius: 0; }
+.vbox.big .vbar { width: min(100vw, calc((100dvh - 64px) * 16 / 9)); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+body.noscroll { overflow: hidden; }
 @media (max-width: 560px) {
   body { font-size: 16px; }
   .wrap { width: calc(100% - 20px); }
@@ -149,7 +156,7 @@ function thumbOk(img) { if (img.naturalWidth <= 120) thumbNext(img); }
     <p class="lead">Prima della call <b>guarda questo video fino alla fine</b>: ti spiego come lavoriamo e cosa succede adesso.</p>
   </header>
 
-  <div class="vbox glass">
+  <div class="vbox glass" id="vbox">
     <div class="vstage" id="vstage">
       <div id="ytp"></div>
       <div class="vshield" id="vshield"></div>
@@ -163,6 +170,7 @@ function thumbOk(img) { if (img.naturalWidth <= 120) thumbNext(img); }
       <div class="vprog" id="vprog"><i id="vfill"></i></div>
       <span class="vtime" id="vtime">0:00</span>
       <button type="button" class="vbtn" id="vmute" aria-label="Togli audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="vmi" d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
+      <button type="button" class="vbtn" id="vfs" aria-label="Schermo intero"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="vfsi" d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
     </div>
   </div>
 
@@ -230,6 +238,29 @@ $('vprog').addEventListener('click', function (e) {
   var p = yt.player; if (!p || !p.getDuration) return;
   var r = this.getBoundingClientRect(); p.seekTo(p.getDuration() * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), true);
 });
+// Schermo intero: quello vero del browser se c'è, altrimenti (iPhone) il video riempie la pagina.
+var FS_IN = 'M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z';
+var FS_OUT = 'M8 4h2v6H4V8h4zm6 0h2v4h4v2h-6zM4 14h6v6H8v-4H4zm10 0h6v2h-4v4h-2z';
+function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+function setBig(on) {
+  $('vbox').classList.toggle('big', on); document.body.classList.toggle('noscroll', on);
+  $('vfsi').setAttribute('d', on ? FS_OUT : FS_IN); $('vfs').setAttribute('aria-label', on ? 'Esci da schermo intero' : 'Schermo intero');
+}
+$('vfs').addEventListener('click', function () {
+  var box = $('vbox'), big = box.classList.contains('big');
+  if (big) {
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    setBig(false); return;
+  }
+  setBig(true);
+  var req = box.requestFullscreen || box.webkitRequestFullscreen;
+  if (req) { try { var r = req.call(box); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+  if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {});
+});
+['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+  document.addEventListener(ev, function () { if (!fsEl()) setBig(false); });
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('vbox').classList.contains('big') && !fsEl()) setBig(false); });
 $('vmute').addEventListener('click', function () {
   var p = yt.player; if (!p || !p.isMuted) return;
   var m = !p.isMuted(); if (m) p.mute(); else p.unMute();
