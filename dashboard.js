@@ -1647,10 +1647,19 @@ function pickAction(list) {
   for (const t of LEAD_TYPES) { const a = (list || []).find((x) => x.action_type === t); if (a) return Number(a.value) || 0; }
   return null;
 }
+// Incarichi: quelli scritti nel foglio o segnati a mano (il numero più alto). CAC = spesa ÷ incarichi.
+function withCac(view) {
+  for (const c of view.clienti) {
+    const sheetInc = c.leads && !c.leads.error ? c.leads.incarichi : 0;
+    c.inc = Math.max(c.count || 0, sheetInc || 0);
+    c.cac = c.ads && c.ads.spend > 0 && c.inc > 0 ? round2(c.ads.spend / c.inc) : null;
+  }
+  return view;
+}
 async function withMeta(view, env) {
-  if (!env.META_TOKEN) { view.meta = { ok: false, reason: "token" }; return view; }
+  if (!env.META_TOKEN) { view.meta = { ok: false, reason: "token" }; return withCac(view); }
   const acc = await metaGet(env, "/me/adaccounts?fields=name,account_id,currency&limit=500", 600000);
-  if (acc.error === "token") { view.meta = { ok: false, reason: "scaduto" }; return view; }
+  if (acc.error === "token") { view.meta = { ok: false, reason: "scaduto" }; return withCac(view); }
   const accounts = acc.data && Array.isArray(acc.data.data) ? acc.data.data.map((a) => ({ id: String(a.account_id), name: txt(a.name, 80) })) : [];
   view.meta = { ok: true, accounts };
   await Promise.all(view.clienti.map(async (c) => {
@@ -1676,12 +1685,7 @@ async function withMeta(view, env) {
     if (cpl == null && leads) cpl = spend / leads;
     c.ads = { act, auto, name, since, spend, leads: leads || 0, cpl: cpl != null ? round2(cpl) : null };
   }));
-  for (const c of view.clienti) {
-    const sheetInc = c.leads && !c.leads.error ? c.leads.incarichi : 0;
-    c.inc = Math.max(c.count || 0, sheetInc || 0);
-    c.cac = c.ads && c.ads.spend > 0 && c.inc > 0 ? round2(c.ads.spend / c.inc) : null;
-  }
-  return view;
+  return withCac(view);
 }
 async function enrich(view, env) {
   return withMeta(await withSheets(view), env);
