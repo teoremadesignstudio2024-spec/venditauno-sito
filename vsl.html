@@ -113,6 +113,15 @@ footer a:hover { color: #fff; }
   .after { border-radius: 24px; }
 }
 </style>
+<script>
+// Copertina alla qualità più alta che YouTube ha per questo video (1280, poi 640, poi 480).
+var THUMBS = ['maxresdefault', 'sddefault', 'hqdefault'];
+function thumbNext(img) {
+  var i = THUMBS.indexOf((img.src.match(/\/(\w+)\.jpg/) || [])[1]) + 1;
+  if (i > 0 && i < THUMBS.length) img.src = 'https://i.ytimg.com/vi/J_8AwJfNf1o/' + THUMBS[i] + '.jpg'; else img.style.visibility = 'hidden';
+}
+function thumbOk(img) { if (img.naturalWidth <= 120) thumbNext(img); }
+</script>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><span class="o o1"></span><span class="o o2"></span><span class="o o3"></span><div class="grain"></div></div>
@@ -131,7 +140,7 @@ footer a:hover { color: #fff; }
       <div id="ytp"></div>
       <div class="vshield" id="vshield"></div>
       <button type="button" class="vcover" id="vcover" aria-label="Guarda il video">
-        <img id="vthumb" src="https://i.ytimg.com/vi/J_8AwJfNf1o/hqdefault.jpg" alt="" onerror="this.style.visibility='hidden'">
+        <img id="vthumb" src="https://i.ytimg.com/vi/J_8AwJfNf1o/maxresdefault.jpg" alt="" onload="thumbOk(this)" onerror="thumbNext(this)">
         <span class="play" aria-hidden="true"></span>
         <span class="lbl">Premi per guardare il video</span>
       </button>
