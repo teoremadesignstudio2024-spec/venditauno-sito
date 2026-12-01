@@ -1350,6 +1350,8 @@ function applyClientiOp(list, body, today) {
     if ("telefono" in d) c.telefono = txt(d.telefono, 30);
     if ("note" in d) c.note = txt(d.note, 500);
     if ("sheet" in d) c.sheetId = sheetIdOf(d.sheet);
+    // Account pubblicitario Meta del cliente (solo le cifre, senza "act_"). Vuoto = lo trovo io dal foglio.
+    if ("adAccount" in d) c.adAccount = (String(d.adAccount || "").match(/\d{3,25}/) || [""])[0];
     if ("amount" in d) { const a = Math.round(Number(String(d.amount).replace(",", ".")) * 100) / 100; c.amount = a >= 0 && a <= 1000000 ? a : 0; }
     if ("start" in d) c.start = ISO_RE.test(d.start || "") ? d.start : c.start;
     if (!c.start) c.start = today;
@@ -1546,15 +1548,29 @@ function parseCsv(text) {
   return rows;
 }
 const APPT_RE = /fissat|visita|appuntament|\bapp\b|\bapp\.|sopralluogo/i;
+// Incarico preso: nelle note del lead c'è scritto incarico, mandato, firmato o acquisito (e non "non ...").
+const INC_RE = /incaric|mandat|firmat|acquisit/i;
+const INC_NO_RE = /\bnon\b[^.;!]{0,25}(incaric|mandat|firm|acquisi)|altr[ao] agenzi|gi[àa] (in |con )?(incaric|mandat|esclusiv)/i;
+// Le note sono nelle colonne dopo il telefono; tolgo le intestazioni e lo stato di Facebook ("CREATED").
+const NOTE_SKIP = new Set(["created", "id", "platform", "email", "priority", "true", "false", "fb", "ig"]);
+function noteOf(r) {
+  return r.slice(19, 40).map((v) => String(v || "").trim())
+    .filter((v) => v && !NOTE_SKIP.has(v.toLowerCase()) && !(/_/.test(v) && !/\s/.test(v)) && !/^p:/.test(v))
+    .join(" · ").slice(0, 200);
+}
 function sheetStats(rows, adsStart, today) {
-  const seenIds = new Set(), leads = [];
+  const seenIds = new Set(), leads = [], campaigns = new Set();
   for (const r of rows) {
     const id = String(r[0] || "").trim();
     if (!/^l:\d{6,}$/.test(id) || seenIds.has(id)) continue;
+    if (r.slice(12, 19).some((v) => /<test lead/i.test(v || ""))) continue; // lead di prova di Facebook
     const t = Date.parse(String(r[1] || "").trim());
     if (!t) continue;
     seenIds.add(id);
-    leads.push({ t, day: ROME_DAY.format(new Date(t)), nome: txt(r[16], 60), zona: txt(r[13], 60), note: txt(r[19], 120) });
+    const camp = String(r[6] || "").match(/^c:(\d{6,25})$/);
+    if (camp) campaigns.add(camp[1]);
+    const note = noteOf(r);
+    leads.push({ t, day: ROME_DAY.format(new Date(t)), nome: txt(r[16], 60), zona: txt(r[13], 60), note, inc: INC_RE.test(note) && !INC_NO_RE.test(note) });
   }
   leads.sort((a, b) => b.t - a.t);
   const from7 = addDays(today, -6), days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
@@ -1566,7 +1582,11 @@ function sheetStats(rows, adsStart, today) {
     today: leads.filter((l) => l.day === today).length,
     last7: leads.filter((l) => l.day >= from7).length,
     lastAt: leads.length ? leads[0].t : null,
+    firstDay: leads.length ? leads[leads.length - 1].day : null,
     appts: since.filter((l) => APPT_RE.test(l.note)).length,
+    incarichi: since.filter((l) => l.inc).length,
+    incList: since.filter((l) => l.inc).slice(0, 20).map((l) => ({ nome: l.nome, note: l.note, day: l.day })),
+    campaigns: [...campaigns].slice(0, 10),
     perDay: days.map((d) => perDay[d]),
     recent: leads.slice(0, 3).map((l) => ({ t: l.t, nome: l.nome, zona: l.zona, note: l.note })),
   };
@@ -1603,6 +1623,68 @@ async function withSheets(view) {
   }
   view.todos.sort((a, b) => a.rank - b.rank || a.left - b.left);
   return view;
+}
+
+// ---- Meta (Facebook Ads): spesa e CPL dall'account pubblicitario di ogni cliente ----
+// Serve il segreto META_TOKEN su Cloudflare (token di un utente di sistema del Business Manager, permesso ads_read).
+const META_API = "https://graph.facebook.com/v21.0";
+const metaCache = new Map();
+async function metaGet(env, path, ttl) {
+  const hit = metaCache.get(path);
+  if (hit && (ttl === Infinity || Date.now() - hit.at < ttl)) return hit.res;
+  let res;
+  try {
+    const r = await fetch(META_API + path, { headers: { Authorization: `Bearer ${env.META_TOKEN}`, Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+    const d = await r.json().catch(() => ({}));
+    res = r.ok ? { data: d } : { error: (d.error && d.error.code === 190) ? "token" : (r.status === 400 || r.status === 403) && d.error && /permission|access/i.test(d.error.message || "") ? "permesso" : "errore", detail: String((d.error && d.error.message) || r.status).slice(0, 160) };
+  } catch (e) { res = { error: "errore", detail: "Meta non raggiungibile" }; }
+  if (metaCache.size > 500) metaCache.clear();
+  if (!res.error || res.error !== "errore") metaCache.set(path, { at: Date.now(), res });
+  return res;
+}
+const LEAD_TYPES = ["lead", "onsite_conversion.lead_grouped", "leadgen_grouped", "offsite_conversion.fb_pixel_lead"];
+function pickAction(list) {
+  for (const t of LEAD_TYPES) { const a = (list || []).find((x) => x.action_type === t); if (a) return Number(a.value) || 0; }
+  return null;
+}
+async function withMeta(view, env) {
+  if (!env.META_TOKEN) { view.meta = { ok: false, reason: "token" }; return view; }
+  const acc = await metaGet(env, "/me/adaccounts?fields=name,account_id,currency&limit=500", 600000);
+  if (acc.error === "token") { view.meta = { ok: false, reason: "scaduto" }; return view; }
+  const accounts = acc.data && Array.isArray(acc.data.data) ? acc.data.data.map((a) => ({ id: String(a.account_id), name: txt(a.name, 80) })) : [];
+  view.meta = { ok: true, accounts };
+  await Promise.all(view.clienti.map(async (c) => {
+    if (c.archived) return;
+    let act = c.adAccount || "", auto = false;
+    // Nessun account scelto: lo ricavo dalla campagna che ha portato i lead nel foglio.
+    if (!act && c.leads && c.leads.campaigns) {
+      for (const cid of c.leads.campaigns) {
+        const r = await metaGet(env, `/${cid}?fields=account_id`, Infinity);
+        if (r.data && r.data.account_id) { act = String(r.data.account_id); auto = true; break; }
+      }
+    }
+    if (!act) { c.ads = { none: true }; return; }
+    const since = c.adsStart || (c.leads && c.leads.firstDay) || addDays(view.today, -29);
+    const name = (accounts.find((a) => a.id === act) || {}).name || "";
+    if (since > view.today) { c.ads = { act, auto, name, since, spend: 0, leads: 0, cpl: null }; return; }
+    const range = encodeURIComponent(JSON.stringify({ since, until: view.today }));
+    const r = await metaGet(env, `/act_${act}/insights?level=account&fields=spend,actions,cost_per_action_type&time_range=${range}`, 600000);
+    if (r.error) { c.ads = { act, auto, name, since, error: r.error, detail: r.detail }; return; }
+    const row = (r.data.data || [])[0] || {};
+    const spend = round2(Number(row.spend) || 0), leads = pickAction(row.actions);
+    let cpl = pickAction(row.cost_per_action_type);
+    if (cpl == null && leads) cpl = spend / leads;
+    c.ads = { act, auto, name, since, spend, leads: leads || 0, cpl: cpl != null ? round2(cpl) : null };
+  }));
+  for (const c of view.clienti) {
+    const sheetInc = c.leads && !c.leads.error ? c.leads.incarichi : 0;
+    c.inc = Math.max(c.count || 0, sheetInc || 0);
+    c.cac = c.ads && c.ads.spend > 0 && c.inc > 0 ? round2(c.ads.spend / c.inc) : null;
+  }
+  return view;
+}
+async function enrich(view, env) {
+  return withMeta(await withSheets(view), env);
 }
 
 // Sposta un'opportunità della VENDITA PIPELINE in un'altra fase, direttamente su GoHighLevel.
@@ -1693,7 +1775,7 @@ export async function handleDashboard(request, env, url) {
         if (Object.keys(map).length) { const linked = await clientiStore(env, { op: "link", map }); if (linked.list) out = linked; }
       }
       const view = { ...clientiView(out.list || [], romeDate()), ghl: !!g };
-      return json(url.searchParams.get("lite") ? view : await withSheets(view));
+      return json(url.searchParams.get("lite") ? view : await enrich(view, env));
     }
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
     if (!(request.headers.get("Content-Type") || "").includes("application/json")) return json({ error: "Formato non valido." }, 415);
@@ -1712,7 +1794,7 @@ export async function handleDashboard(request, env, url) {
         if (mv.error) ghlNote = "Incasso salvato, ma su GoHighLevel non l'ho spostato: " + mv.error;
       }
     }
-    return json({ ...(await withSheets(clientiView(out.list, romeDate()))), ghlNote });
+    return json({ ...(await enrich(clientiView(out.list, romeDate()), env)), ghlNote });
   }
 
   if (path === `${DASH_PATH}/api/pipeline`) {
@@ -1768,7 +1850,7 @@ ${CLI_CSS}
   .ctop a.navl { color: var(--bone-2); text-decoration: none; padding: 9px 16px; border-radius: 999px; font-weight: 600; }
   .ctop a.navl:hover { color: var(--bone); }
   .ctop #cliOpen { margin-left: 0; cursor: default; }
-  .sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .sum div { padding: 16px 18px; border-radius: 22px; }
   .sum b { display: block; font-size: clamp(1.7rem, 2.6vw, 2.4rem); font-weight: 600; color: var(--bone); letter-spacing: -0.03em; line-height: 1.05; }
   .sum span { color: var(--bone-3); font-size: 0.85rem; }
@@ -1800,9 +1882,42 @@ ${CLI_CSS}
   .cl-recent span { color: var(--bone-3); font-size: 0.8rem; }
   .cl-recent em { display: block; font-style: normal; color: #c9dbff; font-size: 0.8rem; }
   .mrg-sel { width: 100%; margin-top: 16px; font: inherit; font-size: 16px; color: var(--bone); background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 12px; color-scheme: dark; }
+  .cli-list { display: block; }
+  .cli-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,0.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+  .cli-tabs button { border: 0; background: none; color: var(--bone-3); font: inherit; font-weight: 600; font-size: 0.86rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+  .cli-tabs button.on { background: rgba(255,255,255,0.14); color: var(--bone); }
+  .meta-note { padding: 14px 18px; border-radius: 20px; color: var(--bone-2); font-size: 0.92rem; }
+  .meta-note b { color: var(--bone); }
+  .tb { display: grid; gap: 6px; margin-top: 18px; }
+  .tr { display: grid; grid-template-columns: minmax(0, 2.4fr) repeat(6, minmax(0, 1fr)); gap: 10px; align-items: center; padding: 14px 16px; border-radius: 18px; }
+  .tr.th { padding-top: 0; padding-bottom: 2px; color: var(--bone-3); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .tr.row { background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); cursor: pointer; text-align: left; font: inherit; color: inherit; border: 0; width: 100%; }
+  .tr.row:hover { background: rgba(255,255,255,0.08); }
+  .tr.row.focus { box-shadow: inset 0 0 0 2px var(--gold); }
+  .tr > span { min-width: 0; }
+  .tr .c { text-align: right; font-variant-numeric: tabular-nums; }
+  .tr .c b { font-size: 1.12rem; font-weight: 600; color: var(--bone); }
+  .tr .c i { font-style: normal; color: var(--bone-3); }
+  .tr .c em { font-style: normal; font-size: 0.8rem; color: #ffb2aa; }
+  .tr .c.cac b { color: #f6d27a; }
+  .tr .nm b { display: block; color: var(--bone); font-size: 1.02rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr .nm small { display: block; color: var(--bone-3); font-size: 0.8rem; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr .nm small.alert { color: #ffb2aa; }
+  .tb-foot { color: var(--bone-3); font-size: 0.82rem; margin-top: 14px; line-height: 1.5; }
+  .f-more { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .f-more .inc-man { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--bone-2); font-size: 0.88rem; }
+  .f-more .inc-man button { width: 30px; height: 30px; padding: 0; }
+  .f-more .inc-list { flex-basis: 100%; color: var(--bone-3); font-size: 0.82rem; }
+  @media (max-width: 760px) {
+    .tr.th { display: none; }
+    .tr.row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; padding: 14px; }
+    .tr .nm { grid-column: 1 / -1; }
+    .tr .c { text-align: left; }
+    .tr .c::before { content: attr(data-l); display: block; color: var(--bone-3); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+  }
   .todo-row.nolead .dot { background: #ff8a80; box-shadow: 0 0 0 4px rgba(255,138,128,0.18); }
   .todo-row.foglio .dot { background: #c9c2b5; }
-  @media (max-width: 900px) { .sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sum div:last-child { grid-column: 1 / -1; } }
+  @media (max-width: 900px) { .sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 560px) {
     body { font-size: 14px; }
     .wrap { padding: 12px; gap: 12px; }
@@ -1840,14 +1955,14 @@ ${CLI_CSS}
     <a class="navl glass" href="${DASH_PATH}">Vendite</a>
   </header>
   <section class="sum" aria-label="Riepilogo">
-    <div class="glass"><b class="num" id="sAtt">·</b><span>clienti con le ads accese</span></div>
-    <div class="glass"><b class="num" id="sWait">·</b><span>aspettano le ads</span></div>
-    <div class="glass"><b class="num" id="sLead">·</b><span>lead negli ultimi 7 giorni</span></div>
+    <div class="glass"><b class="num" id="sSpend">·</b><span>spesa ads</span></div>
+    <div class="glass"><b class="num" id="sCpl">·</b><span>CPL medio</span></div>
     <div class="glass"><b class="num" id="sInc">·</b><span>incarichi presi</span></div>
-    <div class="glass"><b class="num" id="sUp">·</b><span>pronti per l’upsell</span></div>
+    <div class="glass"><b class="num" id="sCac">·</b><span>CAC medio</span></div>
   </section>
-  <div class="todo glass" id="todo" hidden></div>
+  <div class="meta-note glass" id="metaNote" hidden></div>
 ${CLI_HTML.replace('id="cliPanel" hidden', 'id="cliPanel"')}
+  <div class="todo glass" id="todo" hidden></div>
 </div>
 <script>
 const API = '${CLI_PATH}/api';
@@ -1872,19 +1987,134 @@ ${CLI_JS}
 function openClienti(focusId) {
   if (focusId) { const c = cli.clienti.find((x) => x.id === focusId); cliTab = c && c.archived ? 'archiviati' : 'attivi'; }
   renderClienti();
-  if (focusId) { const row = document.querySelector('.cli[data-id="' + CSS.escape(focusId) + '"]'); if (row) { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.classList.add('focus'); } }
+  if (focusId) { const row = document.querySelector('.tr.row[data-id="' + CSS.escape(focusId) + '"]'); if (row) { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.classList.add('focus'); } }
 }
 function closeClienti() { closeForm(); }
 const baseRenderTodo = renderTodo;
+const dash = '<i>—</i>';
+const eur = (n) => n == null ? dash : '<b>' + money0(n) + '</b>';
 renderTodo = function () {
   baseRenderTodo();
   const act = cli.clienti.filter((c) => !c.archived);
-  setText('sAtt', String(act.filter((c) => c.adsStart && c.day >= 0 && c.left > 0).length));
-  setText('sWait', String(act.filter((c) => !c.adsStart).length));
-  setText('sLead', grp(act.reduce((a, c) => a + (c.leads && !c.leads.error ? c.leads.last7 : 0), 0)));
-  setText('sInc', grp(act.reduce((a, c) => a + c.count, 0)));
-  setText('sUp', String(act.filter((c) => c.status === 'upsell').length));
+  const withAds = act.filter((c) => c.ads && c.ads.spend != null && !c.ads.error);
+  const spend = withAds.reduce((a, c) => a + c.ads.spend, 0);
+  const fbLeads = withAds.reduce((a, c) => a + (c.ads.leads || 0), 0);
+  const inc = act.reduce((a, c) => a + (c.inc != null ? c.inc : c.count), 0);
+  const incAds = withAds.reduce((a, c) => a + (c.inc || 0), 0);
+  setText('sSpend', withAds.length ? money0(spend) : '—');
+  setText('sCpl', fbLeads > 0 ? money0(spend / fbLeads) : '—');
+  setText('sInc', grp(inc));
+  setText('sCac', incAds > 0 && spend > 0 ? money0(spend / incAds) : '—');
+  const m = cli.meta || {};
+  const note = !m.ok ? (m.reason === 'scaduto'
+      ? '<b>Il collegamento a Meta è scaduto.</b> Genera un nuovo token e sostituisci META_TOKEN su Cloudflare: spesa, CPL e CAC tornano da soli.'
+      : '<b>Meta non è ancora collegato.</b> Spesa, CPL e CAC compaiono appena c’è il token META_TOKEN su Cloudflare. Lead, appuntamenti e incarichi arrivano già dai fogli Google.')
+    : '';
+  $('metaNote').hidden = !note; setHTML('metaNote', note);
   renderClienti();
+};
+function subLine(c) {
+  if (c.archived) return '<small>Archiviato</small>';
+  const bits = [];
+  if (c.agenzia) bits.push(esc(c.agenzia));
+  if (!c.adsStart) bits.push('ads non ancora partite');
+  else if (c.day < 0) bits.push('ads dal ' + dShort(c.adsStart));
+  else bits.push('giorno ' + Math.min(c.day + 1, c.period) + ' di ' + c.period + (c.left <= 0 ? ' · scaduto' : ''));
+  if (!c.sheetId) return '<small class="alert">' + bits.join(' · ') + ' · manca il foglio Google</small>';
+  if (c.leads && c.leads.error) return '<small class="alert">' + bits.join(' · ') + ' · foglio non leggibile</small>';
+  return '<small>' + bits.join(' · ') + '</small>';
+}
+function spendCell(c) {
+  const a = c.ads;
+  if (!a) return dash;
+  if (a.none) return c.adsStart ? '<em title="Scegli l’account Meta nella scheda del cliente">account?</em>' : dash;
+  if (a.error) return '<em title="' + esc(a.detail || '') + '">' + (a.error === 'permesso' ? 'no accesso' : 'errore') + '</em>';
+  return eur(a.spend);
+}
+function cliTr(c) {
+  const L = c.leads && !c.leads.error ? c.leads : null;
+  const a = c.ads && !c.ads.error && !c.ads.none ? c.ads : null;
+  const leads = a ? a.leads : L ? (c.adsStart ? L.sinceAds : L.total) : null;
+  return '<button type="button" class="tr row" data-id="' + esc(c.id) + '">' +
+    '<span class="nm"><b>' + esc(c.nome) + '</b>' + subLine(c) + '</span>' +
+    '<span class="c" data-l="Spesa">' + spendCell(c) + '</span>' +
+    '<span class="c" data-l="Lead">' + (leads == null ? dash : '<b>' + grp(leads) + '</b>') + '</span>' +
+    '<span class="c" data-l="CPL">' + (a ? eur(a.cpl) : dash) + '</span>' +
+    '<span class="c" data-l="Appuntam.">' + (L ? '<b>' + grp(L.appts) + '</b>' : dash) + '</span>' +
+    '<span class="c" data-l="Incarichi"><b>' + grp(c.inc != null ? c.inc : c.count) + '</b></span>' +
+    '<span class="c cac" data-l="CAC">' + eur(c.cac) + '</span>' +
+    '</button>';
+}
+renderClienti = function () {
+  const list = cli.clienti.filter((c) => (cliTab === 'archiviati') === !!c.archived);
+  setHTML('cliList', list.length
+    ? '<div class="tb"><div class="tr th"><span>Cliente</span><span class="c">Spesa</span><span class="c">Lead</span><span class="c">CPL</span><span class="c">Appuntam.</span><span class="c">Incarichi</span><span class="c">CAC</span></div>' + list.map(cliTr).join('') + '</div>' +
+      '<p class="tb-foot">Spesa, lead e CPL: dall’account pubblicitario Meta del cliente, da quando sono partite le ads. Incarichi: dal foglio Google, dove nella riga del lead c’è scritto “incarico” (o mandato, firmato), oppure segnati a mano. CAC = spesa ÷ incarichi.</p>'
+    : '<div class="cli-empty">' + (cliTab === 'archiviati' ? 'Nessun cliente archiviato.' : 'Nessun cliente attivo.') + '</div>');
+  document.querySelectorAll('.cli-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === cliTab));
+};
+// Scheda del cliente: dati, foglio, account Meta e azioni (incarichi a mano, upsell, unisci, archivia).
+const baseOpenForm = openForm;
+function moreHtml(c) {
+  if (!c) return '';
+  const L = c.leads && !c.leads.error ? c.leads : null;
+  const list = L && L.incList && L.incList.length ? '<div class="inc-list">Incarichi dal foglio: ' + L.incList.map((x) => esc(x.nome || 'senza nome') + ' (' + dShort(x.day) + ')').join(', ') + '</div>' : '';
+  const merged = (c.extra || []).length ? '<div class="inc-list">Unito: ' + c.extra.map((x) => esc(x.nome) + ' ' + money0(x.amount) + ' <button type="button" class="lnk" data-unmerge="' + esc(x.id) + '">separa</button>').join(', ') + '</div>' : '';
+  const sheet = c.sheetId ? '<a class="lnk" href="https://docs.google.com/spreadsheets/d/' + esc(c.sheetId) + '" target="_blank" rel="noopener">Apri foglio</a>' : '';
+  return '<span class="inc-man">Incarichi a mano <button type="button" class="btn-sec" data-act="minus" aria-label="Togli un incarico">−</button><b class="num">' + c.count + '</b><button type="button" class="btn-sec" data-act="plus" aria-label="Aggiungi un incarico">+</button></span>' +
+    sheet +
+    (c.archived
+      ? '<button type="button" class="btn-sec" data-act="unarchive">Ripristina</button><button type="button" class="btn-sec" data-act="delete">Elimina</button>'
+      : '<button type="button" class="btn-sec" data-act="upsell">Chiudi upsell</button>' +
+        ((c.upsells || []).length ? '<button type="button" class="btn-sec" data-act="unupsell">Annulla ultimo upsell</button>' : '') +
+        '<button type="button" class="btn-sec" data-act="merge">Unisci</button><button type="button" class="btn-sec" data-act="archive">Archivia</button>') +
+    list + merged;
+}
+openForm = function (c) {
+  baseOpenForm(c);
+  const f = $('cliForm'), m = cli.meta || {};
+  const lab = f.querySelector('.f-meta');
+  lab.hidden = !m.ok;
+  if (m.ok) {
+    const cur = c && c.adAccount ? c.adAccount : '';
+    const auto = c && c.ads && c.ads.auto ? ' (adesso: ' + (c.ads.name || c.ads.act) + ')' : '';
+    const opts = (m.accounts || []).slice().sort((x, y) => x.name.localeCompare(y.name));
+    if (cur && !opts.some((o) => o.id === cur)) opts.unshift({ id: cur, name: 'act_' + cur });
+    f.adAccount.innerHTML = '<option value="">Automatico: lo trovo dalla campagna del foglio' + esc(auto) + '</option>' +
+      opts.map((o) => '<option value="' + esc(o.id) + '">' + esc(o.name || o.id) + ' · ' + esc(o.id) + '</option>').join('');
+    f.adAccount.value = cur;
+  }
+  $('cliMore').hidden = !c; setHTML('cliMore', moreHtml(c));
+  f.scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
+$('cliForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = $('cliForm');
+  const data = { nome: f.nome.value, agenzia: f.agenzia.value, zona: f.zona.value, telefono: f.telefono.value, start: f.start.value, adsStart: f.adsStart.value, note: f.note.value, sheet: f.sheet.value, amount: f.amount.value || 0 };
+  if (!f.querySelector('.f-meta').hidden) data.adAccount = f.adAccount.value;
+  if (await cliOp(cliEdit ? { op: 'update', id: cliEdit, data } : { op: 'add', data })) closeForm();
+};
+$('cliMore').onclick = async (e) => {
+  const u = e.target.closest('[data-unmerge]'); if (u) { if (await cliOp({ op: 'unmerge', id: u.dataset.unmerge })) closeForm(); return; }
+  const b = e.target.closest('button[data-act]'); if (!b || !cliEdit) return;
+  const id = cliEdit, c = cli.clienti.find((x) => x.id === id); if (!c) return;
+  const a = b.dataset.act;
+  if (a === 'plus' || a === 'minus') {
+    if (a === 'minus' && c.count <= 0) return;
+    if (await cliOp({ op: 'incarico', id, delta: a === 'plus' ? 1 : -1 })) { const n = cli.clienti.find((x) => x.id === id); if (n) setHTML('cliMore', moreHtml(n)); }
+  }
+  else if (a === 'upsell') askUpsell(id);
+  else if (a === 'unupsell') { if (confirm('Annullare l’ultimo upsell di ' + c.nome + '? L’incasso viene tolto.')) cliOp({ op: 'done', id, what: 'upsell', undo: true }).then((ok) => { if (ok) closeForm(); }); }
+  else if (a === 'merge') askMerge(id);
+  else if (a === 'archive') { if (await cliOp({ op: 'archive', id, archived: true })) closeForm(); }
+  else if (a === 'unarchive') { if (await cliOp({ op: 'archive', id, archived: false })) closeForm(); }
+  else if (a === 'delete') { if (confirm('Eliminare ' + c.nome + ' per sempre?')) { if (await cliOp({ op: 'delete', id })) closeForm(); } }
+};
+$('upsForm').addEventListener('submit', () => setTimeout(() => { if ($('upsDlg').hidden) closeForm(); }, 400));
+$('mrgForm').addEventListener('submit', () => setTimeout(() => { if ($('mrgDlg').hidden) closeForm(); }, 400));
+$('cliList').onclick = (e) => {
+  const r = e.target.closest('.tr.row'); if (!r) return;
+  const c = cli.clienti.find((x) => x.id === r.dataset.id); if (c) openForm(c);
 };
 </script>
 </body>
@@ -1939,6 +2169,7 @@ const CLI_CSS = `  /* Finestrella importo upsell */
   .cli-form .f-wide { grid-column: 1 / -1; }
   .cli-form-title { grid-column: 1 / -1; font-weight: 600; color: var(--bone); }
   .cli-form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--bone-2); }
+  .cli-form select { font: inherit; font-size: 0.95rem; color: var(--bone); background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 10px 12px; color-scheme: dark; }
   .cli-form input { font: inherit; font-size: 0.95rem; color: var(--bone); background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 10px 12px; color-scheme: dark; }
   .cli-form input:focus { outline: 2px solid rgba(236,230,218,0.6); outline-offset: 0; }
   .f-end { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--bone-2); }
@@ -2060,7 +2291,7 @@ const CLI_CSS = `  /* Finestrella importo upsell */
 const CLI_HTML = `<div class="cli-ov" id="cliPanel" hidden>
   <div class="cli-panel glass" role="dialog" aria-modal="true" aria-labelledby="cliTitle">
     <div class="cli-head">
-      <div><h2 id="cliTitle">Clienti attivi</h2><div class="meta">Chi chiudete su GoHighLevel entra qui da solo. Segna gli incarichi: al terzo ti ricordo di valutare l'upsell.</div></div>
+      <div><h2 id="cliTitle">Tutti i clienti</h2><div class="meta">Chi chiudete su GoHighLevel entra qui da solo. Tocca un cliente per modificarlo, collegare il foglio Google e l'account Meta.</div></div>
       <div class="cli-head-act">
         <button type="button" class="btn-pri" id="cliAdd">+ Aggiungi cliente</button>
         <button type="button" class="cli-x" id="cliClose" aria-label="Chiudi">✕</button>
@@ -2077,8 +2308,10 @@ const CLI_HTML = `<div class="cli-ov" id="cliPanel" hidden>
       <label>Pubblicità partita il<input name="adsStart" type="date"></label>
       <div class="f-end"><span>Scade il</span><b id="cliEndShow">quando parte la pubblicità</b></div>
       <label class="f-wide">Foglio Google dei lead (link)<input name="sheet" maxlength="300" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+      <label class="f-wide f-meta" hidden>Account pubblicitario Meta<select name="adAccount"><option value="">Automatico: lo trovo dalla campagna del foglio</option></select></label>
       <label class="f-wide">Note<input name="note" maxlength="500" placeholder="Facoltativo"></label>
       <div class="cli-form-act f-wide"><span class="cli-err" id="cliErr"></span><button type="button" class="btn-sec" id="cliCancel">Annulla</button><button type="submit" class="btn-pri" id="cliSave">Salva</button></div>
+      <div class="f-wide f-more" id="cliMore" hidden></div>
     </form>
     <div class="seg well cli-tabs" role="group" aria-label="Quali clienti vedere"><button type="button" class="on" data-tab="attivi">Attivi</button><button type="button" data-tab="archiviati">Archiviati</button></div>
     <div class="cli-list" id="cliList"></div>
