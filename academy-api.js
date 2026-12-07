@@ -1,4 +1,4 @@
-// API della Vendita Uno Academy (/academy). Dati nel KV ACADEMY_PROGRESS con prefisso "ac:".
+// API della Real Estate University (/academy). Dati nel KV ACADEMY_PROGRESS con prefisso "ac:".
 //
 //   ac:user:<username>   account (cliente o admin) con password cifrata e corsi visibili
 //   ac:content           corsi → moduli → lezioni, e impostazioni (colore)
@@ -185,7 +185,7 @@ export async function handleAcademyApi(request, env) {
   // Prima attivazione: crea l'admin con il codice (una volta sola).
   if (path === "/setup" && method === "GET") return json({ needed: !(await kv.get("ac:setupDone")) });
   if (path === "/setup" && method === "POST") {
-    if (await kv.get("ac:setupDone")) return fail("L'Academy è già stata attivata", 403);
+    if (await kv.get("ac:setupDone")) return fail("La piattaforma è già stata attivata", 403);
     if (await tooMany(kv, [`setup:${ip}`])) return fail("Troppi tentativi. Riprova tra 15 minuti.", 429);
     const h = toHex(await crypto.subtle.digest("SHA-256", enc.encode(str(body.code, 60).toUpperCase())));
     if (!safeEqual(h, SETUP_HASH)) { await addFail(kv, [`setup:${ip}`]); return fail("Codice di attivazione non valido"); }
@@ -206,7 +206,7 @@ export async function handleAcademyApi(request, env) {
     const u = username && (await getJSON(kv, `ac:user:${username}`));
     const ok = u && safeEqual(await hashPassword(str(body.password, 200), u.pass.salt, u.pass.iter), u.pass.hash);
     if (!ok) { await addFail(kv, keys); return fail("Username o password non corretti", 401); }
-    if (u.blocked) return fail("Il tuo accesso è sospeso. Contatta Vendita Uno.", 403);
+    if (u.blocked) return fail("Il tuo accesso è sospeso. Contatta la Real Estate University.", 403);
     u.lastLogin = now();
     await putJSON(kv, `ac:user:${username}`, u);
     return json({ ok: true }, 200, { "Set-Cookie": cookie(await makeToken(u, env), SESSION_DAYS * 86400) });
@@ -217,7 +217,7 @@ export async function handleAcademyApi(request, env) {
   const t = await readToken(request, env);
   const me = t && (await getJSON(kv, `ac:user:${t.username}`));
   if (!me || (me.pv || 0) !== t.pv) return fail("Non autenticato", 401);
-  if (me.blocked) return fail("Il tuo accesso è sospeso. Contatta Vendita Uno.", 403);
+  if (me.blocked) return fail("Il tuo accesso è sospeso. Contatta la Real Estate University.", 403);
   const isAdmin = me.role === "admin";
 
   if (path === "/me" && method === "GET") {

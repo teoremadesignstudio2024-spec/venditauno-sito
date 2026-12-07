@@ -1,5 +1,5 @@
 "use strict";
-// Vendita Uno Academy: libreria corsi per i clienti e pannello admin.
+// Real Estate University: libreria corsi per i clienti e pannello admin.
 // I dati arrivano da /api/academy (vedi academy-api.js).
 
 const S = { user: null, content: null, progress: { done: {}, last: "" }, adminTab: "clienti" };
@@ -205,17 +205,17 @@ async function viewLogin() {
       <div class="lg-glow"></div>
       <div class="lg-card">
         <img class="lg-logo" src="${LOGO}" alt="">
-        <p class="lg-k">Vendita Uno</p>
-        <h1>Academy</h1>
+        <p class="lg-k">Real Estate</p>
+        <h1>University</h1>
         <p class="lg-sub">${setup ? "Prima attivazione: crea l'account amministratore con il codice che hai ricevuto." : "La formazione per costruire un'agenzia immobiliare che vende. Accedi con le credenziali che ti abbiamo dato."}</p>
         <form id="lf" novalidate>
           ${setup ? field("Codice di attivazione", "code", "", "text", 'required autocomplete="off" autocapitalize="characters"') + field("Il tuo nome", "name", "", "text", 'required autocomplete="name"') : ""}
           ${field("Username", "username", "", "text", 'required autocomplete="username" autocapitalize="none" spellcheck="false"')}
           ${field("Password", "password", "", "password", `required autocomplete="${setup ? "new-password" : "current-password"}"`)}
           <div id="lErr"></div>
-          <button class="btn pri block" type="submit">${setup ? "Attiva l'Academy" : "Accedi all'area membri"}${icon("chev")}</button>
+          <button class="btn pri block" type="submit">${setup ? "Attiva la piattaforma" : "Accedi all'area membri"}${icon("chev")}</button>
         </form>
-        <p class="lg-foot">Non hai le credenziali? Scrivi a Vendita Uno.</p>
+        <p class="lg-foot">Non hai le credenziali? Chiedile a chi ti ha iscritto.</p>
       </div>
     </section>`;
   $("#lf").onsubmit = async (e) => {
@@ -266,7 +266,7 @@ function viewLibrary() {
       </a>
     </section>` : ""}
     <section class="lib">
-      ${cs.length ? `<div class="grid">${cs.map(courseCard).join("")}</div>` : `<div class="empty">${icon("lock")}<p>Non hai ancora corsi attivi. Contatta Vendita Uno per sbloccarli.</p></div>`}
+      ${cs.length ? `<div class="grid">${cs.map(courseCard).join("")}</div>` : `<div class="empty">${icon("lock")}<p>Non hai ancora corsi attivi. Contatta la Real Estate University per sbloccarli.</p></div>`}
     </section>`;
 }
 
@@ -410,7 +410,7 @@ async function viewAdmin() {
   ({ clienti: admClients, corsi: admCourses, aspetto: admLook })[S.adminTab]();
 }
 const genPassword = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; return Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => a[x % a.length]).join(""); };
-const credText = (u, p) => `Vendita Uno Academy\nLink: ${SITE}\nUsername: ${u}\nPassword: ${p}`;
+const credText = (u, p) => `Real Estate University\nLink: ${SITE}\nUsername: ${u}\nPassword: ${p}`;
 function accessPicker(access) {
   const all = access === "all" || access === undefined;
   return `<div class="fld"><span>Corsi che può vedere</span>

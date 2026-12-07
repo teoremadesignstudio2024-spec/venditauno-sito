@@ -26,7 +26,7 @@ export default {
     if (url.pathname.startsWith("/api/app/")) {
       return new Response("Gone", { status: 410 });
     }
-    if (url.pathname === "/app" || url.pathname.startsWith("/app/") || /^\/academy$/i.test(url.pathname) || (/^\/academy\/?$/i.test(url.pathname) && url.pathname !== "/academy/")) {
+    if (url.pathname === "/app" || url.pathname.startsWith("/app/") || /^\/(academy|university|real-?estate-?university)\/?$/i.test(url.pathname) && url.pathname !== "/academy/" || /^\/academy$/i.test(url.pathname) || (/^\/academy\/?$/i.test(url.pathname) && url.pathname !== "/academy/")) {
       return Response.redirect(`${url.origin}/academy/`, 301);
     }
     if (url.pathname.startsWith("/academy/")) {
