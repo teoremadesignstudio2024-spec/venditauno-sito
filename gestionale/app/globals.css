@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+  Identità del gestionale UNO
+  - Notte #0a1638: navigazione e intestazioni (il blu notte, non il nero)
+  - Blu UNO #2f6bff: azioni e voce attiva
+  - Ottone #c8a24a: solo dettagli di pregio (es. esclusiva)
+  - Elemento distintivo: la planimetria disegnata a linee (components/planimetria.tsx)
+*/
+:root {
+  --background: #f1f3f8;
+  --foreground: #0a1638;
+  --card: #ffffff;
+  --card-foreground: #0a1638;
+  --primary: #2f6bff;
+  --primary-foreground: #ffffff;
+  --secondary: #e6edff;
+  --secondary-foreground: #1c47c4;
+  --muted: #e9ecf3;
+  --muted-foreground: #5d6782;
+  --accent: #e6edff;
+  --accent-foreground: #0a1638;
+  --destructive: #e5484d;
+  --success: #12936a;
+  --warning: #c77c02;
+  --brass: #c8a24a;
+  --border: #e1e5ee;
+  --input: #e9ecf3;
+  --ring: #2f6bff;
+  --notte: #0a1638;
+  --notte-2: #13224d;
+  --notte-foreground: #aab6d6;
+}
+
+@theme inline {
+  --font-sans: var(--font-montserrat);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-brass: var(--brass);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-notte: var(--notte);
+  --color-notte-2: var(--notte-2);
+  --color-notte-foreground: var(--notte-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "tnum" 0;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Importi e numeri: cifre della stessa larghezza, così le colonne si allineano. */
+.cifre {
+  font-variant-numeric: tabular-nums;
+}
+
+/* La planimetria si disegna una volta sola al caricamento del login. */
+@keyframes disegna {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes compare {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.planimetria-animata .tratto {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: disegna 1.6s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.planimetria-animata .etichetta {
+  opacity: 0;
+  animation: compare 0.6s ease-out 1.5s forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .planimetria-animata .tratto { animation: none; stroke-dashoffset: 0; }
+  .planimetria-animata .etichetta { animation: none; opacity: 1; }
+}

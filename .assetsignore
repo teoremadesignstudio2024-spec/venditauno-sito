@@ -8,3 +8,6 @@ academy-users.json
 .gitignore
 .assetsignore
 *.md
+
+# Il gestionale è un progetto separato: il suo codice non va servito dal sito.
+gestionale
