@@ -7,6 +7,7 @@ import {
   ErroreGestionale, accedi, hashPassword, caricaDatiProva, creaPrimoAdmin, esci, inizializza,
   serveDiPrimoAccesso, soloAdmin, utenteDaToken, utentiVisibili,
 } from "./gestionale-db.js";
+import * as M from "./gestionale-moduli.js";
 
 export const GEST_PATH = "/unorealestate";
 const VECCHIO_PATH = "/gestionale";
@@ -96,8 +97,11 @@ export class GestionaleStore {
     this.db = {
       all: (q, ...p) => sql.exec(q, ...p).toArray(),
       one: (q, ...p) => sql.exec(q, ...p).toArray()[0] ?? null,
-      run: (q, ...p) => { sql.exec(q, ...p); },
+      // I BLOB vanno passati come ArrayBuffer.
+      run: (q, ...p) => { sql.exec(q, ...p.map((v) => (v instanceof Uint8Array ? v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength) : v))); },
       script: (q) => { sql.exec(q); },
+      // Tutto o niente: se un controllo fallisce a metà, non resta nessuna scrittura parziale.
+      transazione: (fn) => ctx.storage.transactionSync(fn),
     };
     ctx.blockConcurrencyWhile(async () => inizializza(this.db));
   }
@@ -134,7 +138,10 @@ export class GestionaleStore {
       }
       const adminId = await creaPrimoAdmin(db, { email: corpo.email, nome: corpo.nome, cognome: corpo.cognome, password: corpo.password });
       let datiProva = null;
-      if (corpo.datiProva) datiProva = await caricaDatiProva(db, corpo.password, adminId);
+      if (corpo.datiProva) {
+        datiProva = await caricaDatiProva(db, corpo.password, adminId);
+        Object.assign(datiProva, db.transazione(() => M.caricaDatiProvaModuli(db, adminId)));
+      }
       const sessione = await accedi(db, corpo.email, corpo.password);
       return json({ utente: sessione.utente, datiProva }, 200, { "Set-Cookie": cookieSessione(sessione.token) });
     }
@@ -152,15 +159,95 @@ export class GestionaleStore {
     // Da qui in poi serve essere collegati.
     if (!utente) return json({ errore: "Sessione scaduta. Accedi di nuovo." }, 401, { "Set-Cookie": COOKIE_CANCELLATO });
 
-    if (metodo === "GET" && percorso === "/utenti") {
-      return json({ utenti: utentiVisibili(db, utente) });
-    }
+    const risposta = await instradaModuli(db, utente, metodo, percorso, corpo, url);
+    if (risposta) return risposta;
 
     if (metodo === "POST" && percorso === "/dati-prova") {
       soloAdmin(utente);
-      return json(await caricaDatiProva(db, corpo.password, utente.id));
+      const esito = await caricaDatiProva(db, corpo.password, utente.id);
+      return json({ ...esito, ...db.transazione(() => M.caricaDatiProvaModuli(db, utente.id)) });
     }
 
     return json({ errore: "Indirizzo non trovato." }, 404);
   }
+}
+
+// ---------------------------------------------------------------------
+// Sezioni: agenti, impostazioni, immobili, clienti, pratiche, provvigioni, dashboard
+// ---------------------------------------------------------------------
+const ROTTE = [
+  ["GET", "/opzioni", (db, u) => M.opzioni(db, u)],
+  ["GET", "/dashboard", (db, u) => M.dashboard(db, u)],
+
+  ["GET", "/agenti", (db, u) => ({ agenti: M.elencoAgenti(db, u) })],
+  ["POST", "/agenti", async (db, u, c) => ({ id: await M.creaAgente(db, u, c) })],
+  ["GET", "/agenti/:id", (db, u, c, [id]) => M.schedaAgente(db, u, id)],
+  ["POST", "/agenti/:id", (db, u, c, [id]) => (M.aggiornaAgente(db, u, id, c), { id })],
+
+  ["GET", "/utenti", (db, u) => ({ utenti: u.ruolo === "admin" ? M.elencoUtenti(db, u) : utentiVisibili(db, u) })],
+  ["POST", "/utenti", async (db, u, c) => ({ id: await M.creaUtenteDaAdmin(db, u, c) })],
+  ["POST", "/utenti/:id", async (db, u, c, [id]) => (await M.aggiornaUtente(db, u, id, c), { id })],
+  ["GET", "/territori", (db) => ({ territori: M.elencoTerritori(db) })],
+  ["POST", "/territori", (db, u, c) => ({ id: M.salvaTerritorio(db, u, null, c) })],
+  ["POST", "/territori/:id", (db, u, c, [id]) => ({ id: M.salvaTerritorio(db, u, id, c) })],
+  ["GET", "/piani", (db, u) => ({ piani: M.elencoPiani(db, u) })],
+  ["POST", "/piani/:id", (db, u, c, [id]) => (M.aggiornaPiano(db, u, id, c), { id })],
+  ["GET", "/regole", (db, u) => M.elencoRegole(db, u)],
+  ["POST", "/regole", (db, u, c) => (M.nuoveRegole(db, u, c), { ok: true })],
+  ["GET", "/checklist-modelli", (db) => ({ modelli: M.elencoModelli(db) })],
+  ["POST", "/checklist-modelli/:id", (db, u, c, [id]) => (M.aggiornaModello(db, u, id, c), { id })],
+
+  ["GET", "/immobili", (db, u, c, p, q) => ({ immobili: M.elencoImmobili(db, u, q) })],
+  ["POST", "/immobili", (db, u, c) => ({ id: M.salvaImmobile(db, u, null, c) })],
+  ["GET", "/immobili/:id", (db, u, c, [id]) => M.schedaImmobile(db, u, id)],
+  ["POST", "/immobili/:id", (db, u, c, [id]) => ({ id: M.salvaImmobile(db, u, id, c) })],
+  ["POST", "/immobili/:id/foto", (db, u, c, [id]) => ({ id: M.aggiungiFotoImmobile(db, u, id, c) })],
+  ["POST", "/immobili/:id/foto/:fid/elimina", (db, u, c, [id, fid]) => (M.eliminaFotoImmobile(db, u, id, fid), { ok: true })],
+
+  ["GET", "/clienti", (db, u, c, p, q) => ({ clienti: M.elencoClienti(db, u, q) })],
+  ["POST", "/clienti", (db, u, c) => ({ id: M.salvaCliente(db, u, null, c) })],
+  ["GET", "/clienti/:id", (db, u, c, [id]) => M.schedaCliente(db, u, id)],
+  ["POST", "/clienti/:id", (db, u, c, [id]) => ({ id: M.salvaCliente(db, u, id, c) })],
+  ["POST", "/clienti/:id/documento", (db, u, c, [id]) => ({ id: M.caricaDocumentoCliente(db, u, id, c) })],
+
+  ["GET", "/pratiche", (db, u, c, p, q) => ({ pratiche: M.elencoPratiche(db, u, q) })],
+  ["POST", "/pratiche", (db, u, c) => ({ id: M.creaPratica(db, u, c) })],
+  ["GET", "/pratiche/:id", (db, u, c, [id]) => M.schedaPratica(db, u, id)],
+  ["POST", "/pratiche/:id", (db, u, c, [id]) => (M.aggiornaPratica(db, u, id, c), { id })],
+  ["POST", "/pratiche/:id/voci/:vid", (db, u, c, [id, vid]) => (M.aggiornaVoce(db, u, id, vid, c), { ok: true })],
+  ["POST", "/pratiche/:id/voci/:vid/allegato", (db, u, c, [id, vid]) => ({ id: M.allegaAVoce(db, u, id, vid, c) })],
+  ["POST", "/pratiche/:id/chiudi", (db, u, c, [id]) => (M.chiudiPratica(db, u, id), { ok: true })],
+  ["POST", "/pratiche/:id/annulla", (db, u, c, [id]) => (M.annullaPratica(db, u, id), { ok: true })],
+
+  ["GET", "/provvigioni", (db, u, c, p, q) => M.elencoProvvigioni(db, u, q)],
+  ["POST", "/provvigioni", (db, u, c) => ({ id: M.registraProvvigione(db, u, c) })],
+  ["GET", "/provvigioni/:id", (db, u, c, [id]) => M.schedaProvvigione(db, u, id)],
+  ["POST", "/provvigioni/:id", (db, u, c, [id]) => (M.aggiornaImportiProvvigione(db, u, id, c), { id })],
+  ["POST", "/provvigioni/:id/stato", (db, u, c, [id]) => (M.cambiaStatoProvvigione(db, u, id, c), { id })],
+].map(([metodo, schema, fn]) => [metodo, new RegExp(`^${schema.replace(/:[a-z]+/g, "([0-9a-zA-Z-]{1,64})")}$`), fn]);
+
+async function instradaModuli(db, utente, metodo, percorso, corpo, url) {
+  const file = metodo === "GET" && percorso.match(/^\/file\/([0-9a-f-]{36})$/);
+  if (file) {
+    const f = M.leggiFile(db, utente, file[1]);
+    const nomeSicuro = f.nome.replace(/[^\w.\- ]/g, "_");
+    return new Response(f.bytes, {
+      headers: {
+        "Content-Type": f.tipo,
+        "Content-Disposition": `inline; filename="${nomeSicuro}"`,
+        "Cache-Control": "private, max-age=3600",
+        "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+        ...INTESTAZIONI_SICUREZZA,
+      },
+    });
+  }
+  const query = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, v.slice(0, 100)]));
+  for (const [m, re, fn] of ROTTE) {
+    if (m !== metodo) continue;
+    const r = percorso.match(re);
+    if (!r) continue;
+    const esegui = () => fn(db, utente, corpo, r.slice(1), query);
+    return json(fn.constructor.name === "AsyncFunction" ? await esegui() : db.transazione(esegui));
+  }
+  return null;
 }

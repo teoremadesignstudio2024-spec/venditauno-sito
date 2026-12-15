@@ -19,7 +19,7 @@ test("primo accesso: solo una volta", async () => {
 test("le migrazioni si possono rilanciare", () => {
   const db = nuovoDb();
   inizializza(db);
-  assert.equal(db.one("SELECT valore FROM meta WHERE chiave = 'versione_schema'").valore, "1");
+  assert.equal(db.one("SELECT valore FROM meta WHERE chiave = 'versione_schema'").valore, "2");
 });
 
 test("accesso, sessione e uscita", async () => {

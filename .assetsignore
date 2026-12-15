@@ -4,6 +4,8 @@ dashboard.js
 academy-api.js
 gestionale-api.js
 gestionale-db.js
+gestionale-moduli.js
+gestionale-provvigioni.js
 tests
 wrangler.toml
 academy-users.json

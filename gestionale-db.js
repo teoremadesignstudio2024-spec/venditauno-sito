@@ -72,6 +72,215 @@ const MIGRAZIONI = [
     UNIQUE (entita, entita_id, sistema)
   );
   `,
+  // 2 · moduli: agenti, piani e regole, immobili, file, clienti, pratiche, provvigioni
+  `
+  CREATE TABLE piani (
+    id TEXT PRIMARY KEY,
+    nome TEXT NOT NULL,
+    canone_mensile_cent INTEGER NOT NULL CHECK (canone_mensile_cent >= 0),
+    percentuale_agente REAL NOT NULL CHECK (percentuale_agente BETWEEN 0 AND 100),
+    attivo INTEGER NOT NULL DEFAULT 1,
+    ordine INTEGER NOT NULL DEFAULT 0,
+    stripe_price_id TEXT,
+    aggiornato_il TEXT NOT NULL
+  );
+  INSERT INTO piani (id, nome, canone_mensile_cent, percentuale_agente, ordine, aggiornato_il) VALUES
+    ('starter', 'Starter', 10000, 50, 1, datetime('now')),
+    ('pro', 'Pro', 30000, 70, 2, datetime('now')),
+    ('elite', 'Elite', 50000, 90, 3, datetime('now')),
+    ('partner', 'Partner', 120000, 100, 4, datetime('now'));
+
+  -- Ogni modifica crea una nuova versione: i calcoli passati restano legati alla loro.
+  CREATE TABLE regole_provvigioni (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    valida_dal TEXT NOT NULL,
+    split_lead_aziendale_agente REAL NOT NULL CHECK (split_lead_aziendale_agente BETWEEN 0 AND 100),
+    quota_capo_squadra_su_societa REAL NOT NULL CHECK (quota_capo_squadra_su_societa BETWEEN 0 AND 100),
+    mesi_bonus_reclutamento INTEGER NOT NULL CHECK (mesi_bonus_reclutamento >= 0),
+    creato_il TEXT NOT NULL,
+    creato_da TEXT
+  );
+  INSERT INTO regole_provvigioni (valida_dal, split_lead_aziendale_agente, quota_capo_squadra_su_societa, mesi_bonus_reclutamento, creato_il)
+    VALUES ('2000-01-01', 50, 50, 24, datetime('now'));
+
+  CREATE TABLE agenti (
+    utente_id TEXT PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
+    numero_rea TEXT,
+    data_abilitazione TEXT,
+    partita_iva TEXT,
+    data_ingresso TEXT,
+    stato TEXT NOT NULL DEFAULT 'attivo' CHECK (stato IN ('attivo','sospeso','uscito')),
+    piano_id TEXT NOT NULL REFERENCES piani(id),
+    reclutato_da TEXT REFERENCES utenti(id),
+    data_reclutamento TEXT,
+    aggiornato_il TEXT NOT NULL
+  );
+  CREATE INDEX agenti_reclutato_da ON agenti(reclutato_da);
+  CREATE TABLE storico_piani_agente (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agente_id TEXT NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+    piano_id TEXT NOT NULL REFERENCES piani(id),
+    dal TEXT NOT NULL,
+    creato_il TEXT NOT NULL
+  );
+  INSERT INTO agenti (utente_id, data_ingresso, piano_id, aggiornato_il)
+    SELECT id, substr(creato_il, 1, 10), 'starter', datetime('now') FROM utenti WHERE ruolo IN ('agente', 'capo_squadra');
+  INSERT INTO storico_piani_agente (agente_id, piano_id, dal, creato_il)
+    SELECT utente_id, piano_id, data_ingresso, datetime('now') FROM agenti;
+
+  CREATE TABLE immobili (
+    id TEXT PRIMARY KEY,
+    indirizzo TEXT NOT NULL,
+    comune TEXT NOT NULL,
+    tipologia TEXT NOT NULL,
+    mq INTEGER,
+    locali INTEGER,
+    prezzo_cent INTEGER,
+    descrizione TEXT,
+    agente_id TEXT NOT NULL REFERENCES utenti(id),
+    esclusiva INTEGER NOT NULL DEFAULT 0,
+    incarico_inizio TEXT,
+    incarico_scadenza TEXT,
+    origine TEXT NOT NULL CHECK (origine IN ('lead_aziendale','agente')),
+    stato TEXT NOT NULL DEFAULT 'in_acquisizione' CHECK (stato IN ('in_acquisizione','attivo','in_trattativa','venduto','ritirato')),
+    creato_il TEXT NOT NULL,
+    aggiornato_il TEXT NOT NULL
+  );
+  CREATE INDEX immobili_agente ON immobili(agente_id);
+
+  -- File (foto, documenti d'identità, allegati) salvati a pezzi da 1 MB.
+  CREATE TABLE file (
+    id TEXT PRIMARY KEY,
+    entita TEXT NOT NULL CHECK (entita IN ('immobile','cliente','voce')),
+    entita_id TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    dimensione INTEGER NOT NULL,
+    caricato_da TEXT,
+    creato_il TEXT NOT NULL
+  );
+  CREATE INDEX file_entita ON file(entita, entita_id);
+  CREATE TABLE file_parti (
+    file_id TEXT NOT NULL REFERENCES file(id) ON DELETE CASCADE,
+    n INTEGER NOT NULL,
+    dati BLOB NOT NULL,
+    PRIMARY KEY (file_id, n)
+  );
+
+  CREATE TABLE clienti (
+    id TEXT PRIMARY KEY,
+    tipo TEXT NOT NULL CHECK (tipo IN ('persona','societa')),
+    nome TEXT,
+    cognome TEXT,
+    ragione_sociale TEXT,
+    codice_fiscale TEXT,
+    partita_iva TEXT,
+    telefono TEXT,
+    email TEXT,
+    documento_tipo TEXT,
+    documento_numero TEXT,
+    documento_scadenza TEXT,
+    documento_file_id TEXT,
+    profilo_rischio TEXT CHECK (profilo_rischio IN ('basso','medio','alto')),
+    data_verifica TEXT,
+    verificato_da TEXT,
+    creato_da TEXT NOT NULL,
+    creato_il TEXT NOT NULL,
+    aggiornato_il TEXT NOT NULL
+  );
+  CREATE TABLE titolari_effettivi (
+    id TEXT PRIMARY KEY,
+    cliente_id TEXT NOT NULL REFERENCES clienti(id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    codice_fiscale TEXT,
+    quota REAL
+  );
+
+  CREATE TABLE pratiche (
+    id TEXT PRIMARY KEY,
+    immobile_id TEXT NOT NULL REFERENCES immobili(id),
+    agente_id TEXT NOT NULL REFERENCES utenti(id),
+    prezzo_vendita_cent INTEGER,
+    data_rogito TEXT,
+    stato TEXT NOT NULL DEFAULT 'aperta' CHECK (stato IN ('aperta','chiusa','annullata')),
+    creato_il TEXT NOT NULL,
+    chiusa_il TEXT,
+    aggiornato_il TEXT NOT NULL
+  );
+  CREATE INDEX pratiche_agente ON pratiche(agente_id);
+  CREATE TABLE pratica_parti (
+    pratica_id TEXT NOT NULL REFERENCES pratiche(id) ON DELETE CASCADE,
+    cliente_id TEXT NOT NULL REFERENCES clienti(id),
+    ruolo TEXT NOT NULL CHECK (ruolo IN ('venditore','acquirente')),
+    PRIMARY KEY (pratica_id, cliente_id, ruolo)
+  );
+  CREATE TABLE checklist_modelli (
+    id TEXT PRIMARY KEY,
+    etichetta TEXT NOT NULL,
+    obbligatoria INTEGER NOT NULL DEFAULT 1,
+    ordine INTEGER NOT NULL
+  );
+  INSERT INTO checklist_modelli (id, etichetta, ordine) VALUES
+    ('visura', 'Visura catastale', 1),
+    ('planimetria', 'Planimetria', 2),
+    ('conformita', 'Conformità urbanistica e catastale', 3),
+    ('ape', 'APE', 4),
+    ('provenienza', 'Atto di provenienza', 5),
+    ('aml_venditore', 'Antiriciclaggio venditore', 6),
+    ('aml_acquirente', 'Antiriciclaggio acquirente', 7),
+    ('proposta_firmata', 'Proposta firmata', 8),
+    ('registrazione_proposta', 'Registrazione proposta', 9),
+    ('documenti_notaio', 'Documenti per il notaio', 10),
+    ('data_rogito', 'Data rogito', 11);
+  CREATE TABLE pratica_voci (
+    id TEXT PRIMARY KEY,
+    pratica_id TEXT NOT NULL REFERENCES pratiche(id) ON DELETE CASCADE,
+    modello_id TEXT NOT NULL REFERENCES checklist_modelli(id),
+    obbligatoria INTEGER NOT NULL,
+    stato TEXT NOT NULL DEFAULT 'da_fare' CHECK (stato IN ('da_fare','in_corso','fatto')),
+    responsabile_id TEXT REFERENCES utenti(id),
+    scadenza TEXT,
+    note TEXT,
+    aggiornato_il TEXT NOT NULL,
+    UNIQUE (pratica_id, modello_id)
+  );
+
+  CREATE TABLE provvigioni (
+    id TEXT PRIMARY KEY,
+    pratica_id TEXT NOT NULL UNIQUE REFERENCES pratiche(id),
+    importo_venditore_cent INTEGER NOT NULL CHECK (importo_venditore_cent >= 0),
+    importo_acquirente_cent INTEGER NOT NULL CHECK (importo_acquirente_cent >= 0),
+    stato TEXT NOT NULL DEFAULT 'da_incassare' CHECK (stato IN ('da_incassare','incassata','agente_pagato')),
+    data_incasso TEXT,
+    data_pagamento_agente TEXT,
+    creato_il TEXT NOT NULL,
+    aggiornato_il TEXT NOT NULL
+  );
+  -- Fotografie dei calcoli: non si modificano mai; un ricalcolo aggiunge una riga e disattiva la precedente.
+  CREATE TABLE provvigioni_calcoli (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    provvigione_id TEXT NOT NULL REFERENCES provvigioni(id),
+    attivo INTEGER NOT NULL DEFAULT 1,
+    agente_id TEXT NOT NULL,
+    totale_cent INTEGER NOT NULL,
+    quota_agente_cent INTEGER NOT NULL,
+    quota_societa_cent INTEGER NOT NULL,
+    quota_capo_cent INTEGER NOT NULL,
+    piano_codice TEXT NOT NULL,
+    piano_nome TEXT NOT NULL,
+    percentuale_agente REAL NOT NULL,
+    lead_aziendale INTEGER NOT NULL,
+    regole_id INTEGER NOT NULL REFERENCES regole_provvigioni(id),
+    quota_capo_percentuale REAL NOT NULL,
+    mesi_bonus_reclutamento INTEGER NOT NULL,
+    capo_squadra_id TEXT,
+    mesi_da_reclutamento INTEGER,
+    data_riferimento TEXT NOT NULL,
+    calcolato_il TEXT NOT NULL,
+    calcolato_da TEXT
+  );
+  CREATE INDEX calcoli_provvigione ON provvigioni_calcoli(provvigione_id, attivo);
+  `,
 ];
 
 export function inizializza(db) {
@@ -181,7 +390,15 @@ export async function creaUtente(db, dati) {
      VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
     nuovo, email, nome, cognome, dati.telefono ?? null, dati.ruolo, dati.territorio_id ?? null, hash, salt, ora(), ora(),
   );
+  // Agenti e capi squadra vendono: hanno sempre una scheda agente con un piano.
+  if (dati.ruolo === "agente" || dati.ruolo === "capo_squadra") assicuraSchedaAgente(db, nuovo);
   return nuovo;
+}
+
+export function assicuraSchedaAgente(db, utenteId, oggi = ora().slice(0, 10)) {
+  if (db.one(`SELECT 1 AS c FROM agenti WHERE utente_id = ?`, utenteId)) return;
+  db.run(`INSERT INTO agenti (utente_id, data_ingresso, piano_id, aggiornato_il) VALUES (?, ?, 'starter', ?)`, utenteId, oggi, ora());
+  db.run(`INSERT INTO storico_piani_agente (agente_id, piano_id, dal, creato_il) VALUES (?, 'starter', ?, ?)`, utenteId, oggi, ora());
 }
 
 export function serveDiPrimoAccesso(db) {
@@ -253,8 +470,8 @@ export function filtroUtenti(utente) {
       return { where: "1 = 1", params: [] };
     case "manager":
       return { where: "(u.id = ? OR (u.territorio_id IS NOT NULL AND u.territorio_id = ?))", params: [utente.id, utente.territorio_id] };
-    // capo_squadra: sé stesso + il suo team (si aggiunge col modulo Agenti)
     case "capo_squadra":
+      return { where: "(u.id = ? OR u.id IN (SELECT utente_id FROM agenti WHERE reclutato_da = ?))", params: [utente.id, utente.id] };
     case "agente":
       return { where: "u.id = ?", params: [utente.id] };
     default:

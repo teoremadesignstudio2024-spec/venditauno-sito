@@ -27,7 +27,7 @@ export default {
     if (url.pathname.startsWith("/api/academy/")) {
       return handleAcademyApi(request, env);
     }
-    if (url.pathname === "/worker.js" || url.pathname === "/dashboard.js" || url.pathname === "/academy-api.js" || url.pathname === "/gestionale-api.js" || url.pathname === "/gestionale-db.js") {
+    if (url.pathname === "/worker.js" || url.pathname === "/dashboard.js" || url.pathname === "/academy-api.js" || url.pathname === "/gestionale-api.js" || url.pathname.startsWith("/gestionale-")) {
       return new Response("Not found", { status: 404 });
     }
     // La vecchia app (/app) è stata tolta: chi ha il link arriva all'Academy.

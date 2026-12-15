@@ -10,6 +10,17 @@ export function nuovoDb() {
     one: (q, ...p) => s.prepare(q).all(...p)[0] ?? null,
     run: (q, ...p) => { s.prepare(q).run(...p); },
     script: (q) => s.exec(q),
+    transazione: (fn) => {
+      s.exec("BEGIN");
+      try {
+        const r = fn();
+        s.exec("COMMIT");
+        return r;
+      } catch (e) {
+        s.exec("ROLLBACK");
+        throw e;
+      }
+    },
   };
   inizializza(db);
   return db;
