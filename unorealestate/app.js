@@ -1,7 +1,7 @@
 // Gestionale UNO: una sola pagina, le viste cambiano senza ricaricare.
 // I permessi veri li controlla il server (gestionale-db.js): qui decidiamo solo cosa mostrare.
 
-const BASE = "/gestionale";
+const BASE = "/unorealestate";
 const app = document.getElementById("app");
 
 // ---------------------------------------------------------------------

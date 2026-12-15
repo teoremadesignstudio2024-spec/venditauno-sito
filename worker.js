@@ -4,7 +4,7 @@ import { DASH_PATH, CLI_PATH, TV_PATH, handleDashboard, ClientiStore } from "./d
 export { ClientiStore };
 import { handleAcademyApi } from "./academy-api.js";
 
-// Gestionale UNO (venditauno.it/gestionale) e il suo archivio (Durable Object).
+// Gestionale UNO (venditauno.it/unorealestate) e il suo archivio (Durable Object).
 import { isGestionale, handleGestionale, GestionaleStore } from "./gestionale-api.js";
 export { GestionaleStore };
 

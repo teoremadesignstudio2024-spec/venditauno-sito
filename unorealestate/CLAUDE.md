@@ -1,23 +1,23 @@
 # Gestionale UNO Real Estate — bozza (MVP)
 
-Gestionale per la rete UNO Real Estate (agenti indipendenti a partita IVA). Interfaccia in **italiano**, usata soprattutto **da telefono**. Indirizzo: **venditauno.it/gestionale**.
+Gestionale per la rete UNO Real Estate (agenti indipendenti a partita IVA). Interfaccia in **italiano**, usata soprattutto **da telefono**. Indirizzo: **venditauno.it/unorealestate** (il vecchio /gestionale porta lì).
 
 ## Tecnologia: solo Cloudflare, dentro il worker del sito
 
 Niente Supabase, niente Vercel, niente Next.js: decisione dell'utente (15/12/2026). Tutto gira nel worker `venditauno-sito`, come la dashboard vendite.
 
-- `gestionale/` (servita come file statici): `index.html`, `app.css`, `app.js`. Una sola pagina, le viste cambiano senza ricaricare. JavaScript semplice, nessuna build.
-- `../gestionale-api.js`: instradamento nel worker (`/gestionale/api/*` → archivio; altri indirizzi → `index.html`) e Durable Object `GestionaleStore`.
+- `unorealestate/` (servita come file statici): `index.html`, `app.css`, `app.js`. Una sola pagina, le viste cambiano senza ricaricare. JavaScript semplice, nessuna build.
+- `../gestionale-api.js`: instradamento nel worker (`/unorealestate/api/*` → archivio; altri indirizzi → `index.html`) e Durable Object `GestionaleStore`.
 - `../gestionale-db.js`: schema SQLite, accesso, permessi, dati di prova. Tutte le funzioni ricevono `db` = `{ all, one, run, script }`.
 - Archivio: Durable Object `GestionaleStore` con SQLite (binding `GESTIONALE`, migrazione `v6` in `../wrangler.toml`), un'unica istanza `idFromName("uno")`.
 - Test: `node --test 'tests/gestionale/*.test.mjs'` (Node 22, `node:sqlite`, nessuna dipendenza).
-- Prova locale: `npx wrangler dev` dalla cartella del sito, poi http://127.0.0.1:8787/gestionale/
+- Prova locale: `npx wrangler dev` dalla cartella del sito, poi http://127.0.0.1:8787/unorealestate/
 
 ## Regole
 
 1. **Permessi sul server.** Ogni lettura passa da un filtro per ruolo in `gestionale-db.js` (es. `filtroUtenti`). `app.js` decide solo cosa mostrare. Ogni nuova tabella: filtro + test per ogni ruolo.
 2. **Niente dati personali nei log** né nel `registro_attivita` (solo id e nomi di azione). Errori all'utente generici.
-3. Password: PBKDF2 100.000 iterazioni (massimo dei Workers). Sessioni: token casuale nel cookie `uno_gest` (Path=/gestionale, HttpOnly, Secure, SameSite=Lax), nel database solo il suo SHA-256. 5 tentativi sbagliati = blocco 15 minuti.
+3. Password: PBKDF2 100.000 iterazioni (massimo dei Workers). Sessioni: token casuale nel cookie `uno_gest` (Path=/unorealestate, HttpOnly, Secure, SameSite=Lax), nel database solo il suo SHA-256. 5 tentativi sbagliati = blocco 15 minuti.
 4. Modifiche solo via POST JSON con Origin uguale al sito (protezione CSRF in `handleGestionale`).
 5. **Primo accesso**: se non ci sono utenti, il gestionale chiede di creare l'admin con un codice di attivazione monouso (solo hash in `gestionale-api.js`, `ATTIVAZIONE_HASH`).
 6. **Regole di calcolo configurabili** dall'admin (piani, percentuali, soglie) in tabelle, mai nel codice; ogni calcolo salva una fotografia immutabile. **Importi in centesimi interi**; il centesimo di resto va alla società.

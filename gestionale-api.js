@@ -1,5 +1,5 @@
-// Gestionale UNO su venditauno.it/gestionale
-// - Pagine: file statici in gestionale/ (index.html, app.js, app.css), una sola pagina che cambia vista.
+// Gestionale UNO su venditauno.it/unorealestate (il vecchio /gestionale porta lì)
+// - Pagine: file statici in unorealestate/ (index.html, app.js, app.css), una sola pagina che cambia vista.
 // - Dati: Durable Object GestionaleStore con SQLite (un unico archivio per tutta la rete).
 // - Logica e permessi: gestionale-db.js (testato in tests/gestionale/).
 
@@ -8,7 +8,8 @@ import {
   serveDiPrimoAccesso, soloAdmin, utenteDaToken, utentiVisibili,
 } from "./gestionale-db.js";
 
-export const GEST_PATH = "/gestionale";
+export const GEST_PATH = "/unorealestate";
+const VECCHIO_PATH = "/gestionale";
 const COOKIE = "uno_gest";
 
 // Codice di attivazione del primo accesso: salvato solo come hash PBKDF2.
@@ -30,7 +31,7 @@ const INTESTAZIONI_SICUREZZA = {
 };
 
 export function isGestionale(pathname) {
-  return pathname === GEST_PATH || pathname.startsWith(`${GEST_PATH}/`);
+  return [GEST_PATH, VECCHIO_PATH].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 function json(dati, stato = 200, extra = {}) {
@@ -54,6 +55,9 @@ const COOKIE_CANCELLATO = `${COOKIE}=; Path=${GEST_PATH}; HttpOnly; Secure; Same
 // Worker: pagine e inoltro delle richieste dati all'archivio
 // ---------------------------------------------------------------------
 export async function handleGestionale(request, env, url) {
+  if (url.pathname === VECCHIO_PATH || url.pathname.startsWith(`${VECCHIO_PATH}/`)) {
+    return Response.redirect(`${url.origin}${GEST_PATH}/`, 301);
+  }
   if (url.pathname === GEST_PATH) return Response.redirect(`${url.origin}${GEST_PATH}/${url.search}`, 301);
 
   if (url.pathname.startsWith(`${GEST_PATH}/api/`)) {

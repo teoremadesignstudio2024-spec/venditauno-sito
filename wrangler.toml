@@ -38,7 +38,7 @@ class_name = "ClientiStore"
 tag = "v5"
 new_sqlite_classes = ["ClientiStore"]
 
-# Gestionale UNO (venditauno.it/gestionale): archivio unico con SQLite.
+# Gestionale UNO (venditauno.it/unorealestate): archivio unico con SQLite.
 [[durable_objects.bindings]]
 name = "GESTIONALE"
 class_name = "GestionaleStore"
