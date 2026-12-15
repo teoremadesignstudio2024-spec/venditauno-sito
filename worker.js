@@ -3,6 +3,7 @@ import { DASH_PATH, CLI_PATH, TV_PATH, handleDashboard, ClientiStore } from "./d
 // Archivio dei clienti attivi della dashboard (Durable Object).
 export { ClientiStore };
 import { handleAcademyApi } from "./academy-api.js";
+import { isGestionale, handleGestionale } from "./gestionale-proxy.js";
 
 // Pagine tolte dal sito: chi ha un vecchio link finisce sulla home invece che su una pagina vuota.
 const REMOVED = [ "/provegestionale", "/ahmis", "/stefanobonuccelli", "/consulting", "/agenti", "/webinar"];
@@ -15,11 +16,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Gestionale UNO (app Next.js su Vercel), servito su venditauno.it/gestionale.
+    if (isGestionale(url.pathname)) {
+      return handleGestionale(request, env);
+    }
+
     // Vendita Uno Academy: API e pagine (/academy). Niente cache, così ogni aggiornamento si vede subito.
     if (url.pathname.startsWith("/api/academy/")) {
       return handleAcademyApi(request, env);
     }
-    if (url.pathname === "/worker.js" || url.pathname === "/dashboard.js" || url.pathname === "/academy-api.js") {
+    if (url.pathname === "/worker.js" || url.pathname === "/dashboard.js" || url.pathname === "/academy-api.js" || url.pathname === "/gestionale-proxy.js") {
       return new Response("Not found", { status: 404 });
     }
     // La vecchia app (/app) è stata tolta: chi ha il link arriva all'Academy.

@@ -2,7 +2,9 @@
 
 Gestionale web per la rete UNO Real Estate: agenti immobiliari indipendenti (partita IVA, senza uffici). Interfaccia e testi in **italiano**. Usato soprattutto **da telefono**.
 
-Questo progetto vive nella cartella `gestionale/` del repository del sito, ma è indipendente: il sito (`../`, Cloudflare Workers) non lo serve (`gestionale` è in `../.assetsignore`). Deploy previsto su Vercel con root directory `gestionale`.
+Questo progetto vive nella cartella `gestionale/` del repository del sito, ma è indipendente: il suo codice non è tra i file del sito (`gestionale` è in `../.assetsignore`).
+
+**Indirizzo pubblico: venditauno.it/gestionale.** L'app gira su Vercel (root directory `gestionale`) con `basePath: "/gestionale"`; il worker del sito (`../worker.js` → `../gestionale-proxy.js`) inoltra `/gestionale/*` all'indirizzo Vercel scritto nella variabile Cloudflare `GESTIONALE_ORIGIN`. Senza quella variabile `/gestionale` mostra "Gestionale in preparazione". I link interni vanno scritti senza `/gestionale` (lo aggiunge Next); le Server Actions accettano l'origine venditauno.it grazie a `experimental.serverActions.allowedOrigins`. Non aggiungere `[vars]` a `../wrangler.toml`: al deploy cancellerebbe le variabili impostate nel pannello Cloudflare.
 
 @AGENTS.md
 
@@ -74,7 +76,7 @@ docs/screenshot/      screenshot per le revisioni del design
 ## Comandi
 
 ```bash
-npm run dev          # sviluppo su http://localhost:3000
+npm run dev          # sviluppo su http://localhost:3000/gestionale
 npm test             # tutti i test (serve Postgres locale, vedi sotto)
 npm run typecheck
 npm run lint
@@ -90,7 +92,14 @@ I test del database usano `TEST_DATABASE_URL` (default `postgres://postgres:post
 2. Copia `.env.example` in `.env.local` e inserisci URL, anon key e service role key (Project Settings → API).
 3. Applica le migrazioni di `supabase/migrations/` in ordine: dallo SQL Editor (incollandole una per una) oppure con `npx supabase db push --db-url "<connection string del database>"`.
 4. In Authentication → Providers lascia attivo solo Email; disattiva le registrazioni libere (gli utenti li crea l'admin).
-5. `npm run seed`, poi `npm run dev` e accedi con `admin@esempio.it` e la password di prova.
+5. In Authentication → URL Configuration imposta Site URL `https://venditauno.it/gestionale`.
+6. `npm run seed`, poi `npm run dev` e apri http://localhost:3000/gestionale con `admin@esempio.it` e la password di prova.
+
+## Pubblicare su venditauno.it/gestionale
+
+1. Vercel: importa il repository, Root Directory `gestionale`, framework Next.js; variabili `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (la service role NON va su Vercel).
+2. Cloudflare: nel worker `venditauno-sito` → Settings → Variables aggiungi `GESTIONALE_ORIGIN` = indirizzo Vercel di produzione (es. `https://uno-gestionale.vercel.app`, senza barra finale).
+3. Il codice del worker va su `main` del repository perché Cloudflare lo pubblichi.
 
 ## Stato dei moduli
 
