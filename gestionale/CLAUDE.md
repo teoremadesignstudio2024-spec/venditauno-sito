@@ -19,7 +19,7 @@ Niente Supabase, niente Vercel, niente Next.js: decisione dell'utente (15/12/202
 2. **Niente dati personali nei log** né nel `registro_attivita` (solo id e nomi di azione). Errori all'utente generici.
 3. Password: PBKDF2 100.000 iterazioni (massimo dei Workers). Sessioni: token casuale nel cookie `uno_gest` (Path=/gestionale, HttpOnly, Secure, SameSite=Lax), nel database solo il suo SHA-256. 5 tentativi sbagliati = blocco 15 minuti.
 4. Modifiche solo via POST JSON con Origin uguale al sito (protezione CSRF in `handleGestionale`).
-5. **Primo accesso**: se non ci sono utenti, il gestionale chiede di creare l'admin con codice di attivazione = password della dashboard vendite (`checkDashPassword` in `dashboard.js`).
+5. **Primo accesso**: se non ci sono utenti, il gestionale chiede di creare l'admin con un codice di attivazione monouso (solo hash in `gestionale-api.js`, `ATTIVAZIONE_HASH`).
 6. **Regole di calcolo configurabili** dall'admin (piani, percentuali, soglie) in tabelle, mai nel codice; ogni calcolo salva una fotografia immutabile. **Importi in centesimi interi**; il centesimo di resto va alla società.
 7. Test automatici per tutto il calcolo provvigioni.
 8. Date nel fuso `Europe/Rome`.

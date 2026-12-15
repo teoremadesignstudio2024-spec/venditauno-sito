@@ -18,7 +18,7 @@ function toHex(buf) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function checkDashPassword(password) {
+async function checkDashPassword(password) {
   const clean = password.toLowerCase().replace(/[\s-]/g, "");
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(clean), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(

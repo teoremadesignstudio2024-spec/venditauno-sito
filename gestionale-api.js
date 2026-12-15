@@ -3,14 +3,23 @@
 // - Dati: Durable Object GestionaleStore con SQLite (un unico archivio per tutta la rete).
 // - Logica e permessi: gestionale-db.js (testato in tests/gestionale/).
 
-import { checkDashPassword } from "./dashboard.js";
 import {
-  ErroreGestionale, accedi, caricaDatiProva, creaPrimoAdmin, esci, inizializza,
+  ErroreGestionale, accedi, hashPassword, caricaDatiProva, creaPrimoAdmin, esci, inizializza,
   serveDiPrimoAccesso, soloAdmin, utenteDaToken, utentiVisibili,
 } from "./gestionale-db.js";
 
 export const GEST_PATH = "/gestionale";
 const COOKIE = "uno_gest";
+
+// Codice di attivazione del primo accesso: salvato solo come hash PBKDF2.
+// Vale solo finché non esiste nessun utente. Per un codice nuovo chiedi a Claude un nuovo hash.
+const ATTIVAZIONE_SALT = "a5fb2eb187a5a8740b9ec43ecf29c652";
+const ATTIVAZIONE_HASH = "acf81a7d4fa338f27a48cff8bd526466821c48510e65435cf5d06e0569433254";
+
+async function codiceAttivazioneValido(codice) {
+  const pulito = String(codice || "").toUpperCase().replace(/[\s-]/g, "").replace(/^UNO/, "");
+  return (await hashPassword(pulito, ATTIVAZIONE_SALT)) === ATTIVAZIONE_HASH;
+}
 const SESSIONE_SECONDI = 30 * 86400;
 
 const INTESTAZIONI_SICUREZZA = {
@@ -115,8 +124,8 @@ export class GestionaleStore {
 
     if (metodo === "POST" && percorso === "/primo-accesso") {
       if (!serveDiPrimoAccesso(db)) throw new ErroreGestionale("Il gestionale è già stato configurato.", 409);
-      // Solo chi conosce la password della dashboard vendite può creare il primo amministratore.
-      if (!(await checkDashPassword(String(corpo.codice || "")))) {
+      // Solo chi ha il codice di attivazione può creare il primo amministratore.
+      if (!(await codiceAttivazioneValido(corpo.codice))) {
         throw new ErroreGestionale("Il codice di attivazione non è corretto.", 403);
       }
       const adminId = await creaPrimoAdmin(db, { email: corpo.email, nome: corpo.nome, cognome: corpo.cognome, password: corpo.password });

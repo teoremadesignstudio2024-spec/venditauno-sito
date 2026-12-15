@@ -157,7 +157,7 @@ function disegnaPrimoAccesso() {
     sotto: "Crea l'account dell'amministratore. Serve una volta sola.",
     moduloHtml: `<form class="modulo" id="f" novalidate>
       <div class="campo"><label for="codice">Codice di attivazione</label><input id="codice" name="codice" type="password" required autocomplete="off">
-        <span class="aiuto">È la password della dashboard vendite.</span></div>
+        <span class="aiuto">Il codice che ti ha dato Claude, nel formato UNO-XXXX-XXXX.</span></div>
       <div class="campo"><label for="nome">Nome</label><input id="nome" name="nome" required autocomplete="given-name"></div>
       <div class="campo"><label for="cognome">Cognome</label><input id="cognome" name="cognome" required autocomplete="family-name"></div>
       <div class="campo"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email" inputmode="email"></div>
