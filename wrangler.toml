@@ -37,3 +37,12 @@ class_name = "ClientiStore"
 [[migrations]]
 tag = "v5"
 new_sqlite_classes = ["ClientiStore"]
+
+# Gestionale UNO (venditauno.it/gestionale): archivio unico con SQLite.
+[[durable_objects.bindings]]
+name = "GESTIONALE"
+class_name = "GestionaleStore"
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["GestionaleStore"]

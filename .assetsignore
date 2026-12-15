@@ -2,13 +2,12 @@
 worker.js
 dashboard.js
 academy-api.js
-gestionale-proxy.js
+gestionale-api.js
+gestionale-db.js
+tests
 wrangler.toml
 academy-users.json
 .git
 .gitignore
 .assetsignore
 *.md
-
-# Il gestionale è un progetto separato: il suo codice non va servito dal sito.
-gestionale
