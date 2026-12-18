@@ -187,8 +187,11 @@ async function router() {
   if (!r.open) {
     $("#me").innerHTML = `<span class="av">${initials(S.user.name)}</span>`;
     $("#navAdmin").hidden = S.user.role !== "admin";
+    const lib = document.querySelector("[data-nav=lib]");
+    if (lib) lib.textContent = courses().length === 1 ? "Il corso" : "La tua libreria corsi";
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === r.nav));
   }
+  document.body.classList.remove("watch");
   window.scrollTo(0, 0);
   await r.fn(args, q);
 }
@@ -248,6 +251,8 @@ function courseCard(c) {
   </a>`;
 }
 function viewLibrary() {
+  // Un corso solo: è tutto un unico percorso, si entra direttamente nel corso.
+  if (courses().length === 1) return viewCourse([courses()[0].id], true);
   const s = S.content.settings, r = resumeLesson(), cs = courses();
   view.innerHTML = `
     <section class="hero">
@@ -273,7 +278,7 @@ function viewLibrary() {
 // =====================================================================
 // CORSO
 // =====================================================================
-function viewCourse([id]) {
+function viewCourse([id], isHome = false) {
   const c = courseById(id);
   if (!c) { location.hash = "#/"; return; }
   const st = stats(c), u = safeUrl(c.cover);
@@ -281,8 +286,8 @@ function viewCourse([id]) {
     <section class="c-hero">
       <div class="c-bg ${u ? "" : "gen"}" ${u ? `style="background-image:url('${esc(u)}')"` : `style="--seed:${c.n * 47}deg"`}></div>
       <div class="c-in">
-        <a class="back" href="#/">${icon("back")}La tua libreria corsi</a>
-        <p class="c-k">${ordinal(c.n)} corso</p>
+        ${isHome ? "" : `<a class="back" href="#/">${icon("back")}La tua libreria corsi</a>`}
+        <p class="c-k">${isHome ? `Ciao ${esc((S.user.name || "").split(" ")[0])}, bentornato` : `${ordinal(c.n)} corso`}</p>
         <h1>${esc(c.title)}</h1>
         <p class="c-d">${esc(c.desc)}</p>
         ${st.all ? `<a class="btn pri" href="#/lezione/${esc(st.next.id)}">${st.done ? (st.pct === 100 ? "Rivedi il corso" : "Riprendi il corso") : "Inizia il corso"}</a>` : `<span class="btn out dim">Lezioni in arrivo</span>`}
@@ -290,10 +295,10 @@ function viewCourse([id]) {
     </section>
     <section class="c-body">
       <div class="c-main">
-        ${c.modules.filter((m) => m.lessons.length).map((m) => `<div class="mod">
-          <h2>${esc(m.title)}</h2>
-          ${m.lessons.map((l) => `<a class="les ${isDone(l.id) ? "done" : ""}" href="#/lezione/${esc(l.id)}">${thumb(l, c)}<span class="les-t">${esc(l.title)}</span><span class="les-ck">${isDone(l.id) ? icon("check") : icon("play")}</span></a>`).join("")}
-        </div>`).join("") || `<div class="mod"><h2>Lezioni in arrivo</h2><p class="muted">Stiamo preparando le lezioni di questo corso. Le troverai qui appena pronte.</p></div>`}
+        ${c.modules.some((m) => m.lessons.length) || c.modules.length > 1 ? c.modules.map((m, k) => `<div class="mod ${m.lessons.length ? "" : "soon"}">
+          <h2>${k + 1}. ${esc(m.title)}</h2>${m.lessons.length ? "" : `<p class="muted mod-soon">Lezioni in arrivo</p>`}
+          ${m.lessons.map((l) => `<a class="les ${isDone(l.id) ? "done" : ""}" href="#/lezione/${esc(l.id)}">${thumb(l, c)}<span class="les-t">${esc(l.title)}${l.dur ? `<small>${esc(l.dur)}</small>` : ""}</span><span class="les-ck">${isDone(l.id) ? icon("check") : icon("play")}</span></a>`).join("")}
+        </div>`).join("") : `<div class="mod"><h2>Lezioni in arrivo</h2><p class="muted">Stiamo preparando le lezioni di questo corso. Le troverai qui appena pronte.</p></div>`}
       </div>
       <aside class="c-side">
         <div class="side-card">
@@ -308,38 +313,61 @@ function viewCourse([id]) {
 // =====================================================================
 // LEZIONE
 // =====================================================================
+// Pagina della lezione: a sinistra il corso con le sezioni che si aprono e chiudono,
+// a destra il video con Precedente / Successivo. Su telefono: video sopra, elenco sotto.
+let sideClosed = false;
+const openMods = new Set();
 function viewLesson([id]) {
   const l = lessonById(id);
   if (!l) { location.hash = "#/"; return; }
   const c = l.course, ls = lessonsOf(c), i = ls.findIndex((x) => x.id === id), prev = ls[i - 1], next = ls[i + 1];
+  const mods = c.modules;
+  const curMod = mods.find((m) => m.lessons.some((x) => x.id === id));
+  if (curMod) openMods.add(curMod.id);
+  const backHref = courses().length === 1 ? "#/" : `#/corso/${esc(c.id)}`;
   api("/progress", { lessonId: id, open: true }).then((d) => (S.progress = d.progress)).catch(() => {});
+  document.body.classList.add("watch");
   const draw = () => {
     const done = isDone(id), st = stats(c);
     view.innerHTML = `
-      <section class="l-wrap">
-        <div class="l-main">
-          <a class="back" href="#/corso/${esc(c.id)}">${icon("back")}${esc(c.title)}</a>
+      <section class="w ${sideClosed ? "closed" : ""}">
+        <aside class="w-side">
+          <div class="w-head">
+            <div class="w-top"><a class="w-back" href="${backHref}">${icon("back")}Indietro alla pagina del corso</a><button class="w-hide" id="hide" aria-label="Chiudi l'elenco">${icon("back")}${icon("back")}</button></div>
+            <h2>${esc(c.title)}</h2>
+            <div class="w-prog"><div class="bar"><i style="width:${st.pct}%"></i></div><b>${st.pct} %</b></div>
+          </div>
+          <div class="w-mods">${mods.map((m, k) => `<div class="w-mod ${openMods.has(m.id) ? "open" : ""}">
+              <button class="w-mh" data-m="${esc(m.id)}"><span>${k + 1}. ${esc(m.title)}</span>${icon("up")}</button>
+              <div class="w-ls">${m.lessons.length ? "" : `<p class="w-soon">Lezioni in arrivo</p>`}${m.lessons.map((x) => `<a class="w-l ${x.id === id ? "on" : ""} ${isDone(x.id) ? "done" : ""}" href="#/lezione/${esc(x.id)}">
+                <span class="w-ic"><span class="w-play">${icon("play")}</span>${isDone(x.id) ? icon("check", "w-ck") : ""}</span>
+                <span class="w-t"><b>${esc(x.title)}</b><small>video</small></span>${x.dur ? `<span class="w-d">${esc(x.dur)}</span>` : ""}</a>`).join("")}</div>
+            </div>`).join("")}</div>
+        </aside>
+        <div class="w-main">
+          <nav class="w-nav">
+            <button class="w-open" id="open" aria-label="Apri l'elenco delle lezioni">${icon("chev")}${icon("chev")}</button>
+            ${prev ? `<a href="#/lezione/${esc(prev.id)}">${icon("back")}Precedente</a>` : `<span class="w-off">${icon("back")}Precedente</span>`}
+            ${next ? `<a href="#/lezione/${esc(next.id)}">Successivo${icon("chev")}</a>` : `<span class="w-off">Successivo${icon("chev")}</span>`}
+          </nav>
           ${player(l.video, l.title)}
-          <p class="l-k">Lezione ${i + 1} di ${ls.length}</p>
-          <h1>${esc(l.title)}</h1>
-          ${l.desc ? `<p class="l-d">${esc(l.desc)}</p>` : ""}
-          ${safeUrl(l.pdf) ? `<a class="file" href="${esc(safeUrl(l.pdf))}" target="_blank" rel="noopener">${icon("doc")}<span>Materiale della lezione</span>${icon("chev")}</a>` : ""}
-          <div class="l-act">
-            <button class="btn ${done ? "ok" : "pri"}" id="done">${icon("check")}${done ? "Completata" : "Segna come completata"}</button>
-            <div class="l-nav">
-              ${prev ? `<a class="btn ghost" href="#/lezione/${esc(prev.id)}">${icon("back")}Precedente</a>` : ""}
-              ${next ? `<a class="btn ghost" href="#/lezione/${esc(next.id)}">Successiva${icon("chev")}</a>` : ""}
-            </div>
+          <div class="w-info">
+            <div class="w-tt"><div><p class="l-k">${esc(curMod ? curMod.title : c.title)} · lezione ${i + 1} di ${ls.length}</p><h1>${esc(l.title)}</h1></div>
+              <button class="btn ${done ? "ok" : "pri"}" id="done">${icon("check")}${done ? "Completata" : "Segna come completata"}</button></div>
+            ${l.desc ? `<p class="l-d">${esc(l.desc)}</p>` : ""}
+            ${safeUrl(l.pdf) ? `<a class="file" href="${esc(safeUrl(l.pdf))}" target="_blank" rel="noopener">${icon("doc")}<span>Materiale della lezione</span>${icon("chev")}</a>` : ""}
           </div>
         </div>
-        <aside class="l-side">
-          <div class="side-card">
-            <p><b>${st.done}</b> di ${st.all} lezioni completate</p>
-            <div class="bar"><i style="width:${st.pct}%"></i></div>
-          </div>
-          <div class="l-list">${ls.map((x, k) => `<a class="ll ${x.id === id ? "on" : ""} ${isDone(x.id) ? "done" : ""}" href="#/lezione/${esc(x.id)}"><span class="ll-n">${isDone(x.id) ? icon("check") : k + 1}</span><span>${esc(x.title)}</span></a>`).join("")}</div>
-        </aside>
       </section>`;
+    view.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => {
+      const m = b.dataset.m;
+      if (openMods.has(m)) openMods.delete(m); else openMods.add(m);
+      b.parentElement.classList.toggle("open");
+    }));
+    $("#hide").onclick = () => { sideClosed = true; $(".w").classList.add("closed"); };
+    $("#open").onclick = () => { sideClosed = false; $(".w").classList.remove("closed"); };
+    const cur = view.querySelector(".w-l.on");
+    if (cur && matchMedia("(min-width:901px)").matches) cur.scrollIntoView({ block: "center" });
     $("#done").onclick = async () => {
       try {
         S.progress = (await api("/progress", { lessonId: id, done: !done })).progress;
@@ -569,13 +597,14 @@ function admCourses() {
       field("Video: link o codice da incorporare (Loom, YouTube, Vimeo, Google Drive)", "video", les.video, "text", 'placeholder="https://www.loom.com/share/…"') +
       `<p class="muted small" id="vk" style="margin:-6px 0 14px"></p>` +
       field("Descrizione (facoltativa)", "desc", les.desc, "textarea") +
+      field("Durata (facoltativa, es. 27:38)", "dur", les.dur || "", "text", 'placeholder="27:38" maxlength="8"') +
       field("Link PDF o materiale (facoltativo)", "pdf", les.pdf, "text", 'placeholder="https://…"') +
       imgPicker("Miniatura (facoltativa). Se manca, la creiamo noi", "thumb", les.thumb),
       async (f) => {
         if (!f.title.trim()) throw new Error("Scrivi il titolo della lezione");
         const video = linkFromEmbed(f.video);
         if (video && !videoSrc(video)) throw new Error("Link video non riconosciuto: usa un link Loom, YouTube, Vimeo o Google Drive");
-        const l = clone(), item = { ...les, id: les.id || newId(), title: f.title, video, desc: f.desc, pdf: f.pdf.trim(), thumb: f.thumb };
+        const l = clone(), item = { ...les, id: les.id || newId(), title: f.title, video, desc: f.desc, pdf: f.pdf.trim(), thumb: f.thumb, dur: f.dur.trim() };
         if (k >= 0) l[i].modules[j].lessons[k] = item; else l[i].modules[j].lessons.push(item);
         await saveCourses(l, k >= 0 ? "Lezione salvata" : "Lezione aggiunta"); closeModal(); admCourses();
       });
@@ -585,11 +614,11 @@ function admCourses() {
     vin.oninput = show; show();
   });
   on("data-lb", (i, j) => formModal(`Più lezioni in "${cs[i].modules[j].title}"`,
-    `<p class="muted small" style="margin-bottom:12px">Una lezione per riga: <b>Titolo | link del video</b>.</p>` + field("Lezioni", "lines", "", "textarea", 'rows="8" placeholder="Cosa è la vendita | https://www.loom.com/share/…\nI 3 pilastri della vendita | https://www.loom.com/share/…"'),
+    `<p class="muted small" style="margin-bottom:12px">Una lezione per riga: <b>Titolo | link del video | durata</b> (la durata è facoltativa).</p>` + field("Lezioni", "lines", "", "textarea", 'rows="8" placeholder="Cosa è la vendita | https://www.loom.com/share/…\nI 3 pilastri della vendita | https://www.loom.com/share/…"'),
     async (f) => {
       const rows = f.lines.split("\n").map((r) => r.trim()).filter(Boolean);
       if (!rows.length) throw new Error("Scrivi almeno una lezione");
-      const bad = [], add = rows.map((r, n) => { const [t, v = ""] = r.split("|").map((x) => x.trim()); const video = linkFromEmbed(v); if (video && !videoSrc(video)) bad.push(n + 1); return { id: newId(), title: t || `Lezione ${n + 1}`, video, desc: "", pdf: "", thumb: "" }; });
+      const bad = [], add = rows.map((r, n) => { const [t, v = "", dur = ""] = r.split("|").map((x) => x.trim()); const video = linkFromEmbed(v); if (video && !videoSrc(video)) bad.push(n + 1); return { id: newId(), title: t || `Lezione ${n + 1}`, video, desc: "", pdf: "", thumb: "", dur: dur.slice(0, 8) }; });
       if (bad.length) throw new Error(`Link non riconosciuto alla riga ${bad.join(", ")}`);
       const l = clone(); l[i].modules[j].lessons.push(...add);
       await saveCourses(l, `${add.length} lezioni aggiunte`); closeModal(); admCourses();

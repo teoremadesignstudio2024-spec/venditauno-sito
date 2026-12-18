@@ -14,7 +14,10 @@ const SESSION_DAYS = 60;
 const FALLBACK_SECRET = "vendita-uno-academy-secret-cambiami";
 const PBKDF2_ITER = 100000;
 const SETUP_HASH = "e4d73f002659d7d2b3c49de49769098116e2bf35e6beddb154044738b568d53d";
-const CONTENT_V = 4;
+const CONTENT_V = 5;
+// Le sezioni del corso unico, in ordine.
+const SECTIONS = ["Introduzione", "Business Planning", "Corso di vendita", "Role Play", "Principi di marketing", "Assistenza"];
+const sectionModules = (courseId) => SECTIONS.map((t, i) => ({ id: `${courseId}-s${i + 1}`, title: t, lessons: [] }));
 const OLD_HERO = "Qui trovi i pilastri della formazione per costruire un'agenzia immobiliare che vende: dal piano alla squadra, passo dopo passo.";
 const ACCENT = "#ff1a4f"; // cremisi elettrico
 
@@ -83,7 +86,7 @@ function seedContent() {
     v: CONTENT_V,
     settings: { accent: ACCENT, heroTitle: "La tua libreria corsi", heroText: "Il metodo per acquisire, trattare e chiudere: tutto quello che ti serve per vendere di più, lezione dopo lezione." },
     courses: [
-      C(1, "vendita", "Vendita", "Le trattative non si improvvisano. Il metodo per acquisire, trattare e chiudere senza svendere il tuo lavoro."),
+      { ...C(1, "vendita", "Vendita", "Le trattative non si improvvisano. Il metodo per acquisire, trattare e chiudere senza svendere il tuo lavoro."), modules: sectionModules("vendita") },
     ],
   };
 }
@@ -112,6 +115,17 @@ async function getContent(kv) {
     c.v = 4;
     await putJSON(kv, "ac:content", c);
   }
+  if (c.v < 5) {
+    // Il corso diventa unico con 6 sezioni. Le lezioni già caricate restano, nella prima sezione.
+    const co = c.courses.find((x) => x.id === "vendita");
+    if (co) {
+      const old = co.modules.flatMap((m) => m.lessons);
+      co.modules = sectionModules(co.id);
+      co.modules[0].lessons = old;
+    }
+    c.v = 5;
+    await putJSON(kv, "ac:content", c);
+  }
   return c;
 }
 const isColor = (v) => /^#[0-9a-f]{6}$/i.test(v || "");
@@ -121,7 +135,7 @@ function cleanCourse(c, i) {
     modules: (Array.isArray(c.modules) ? c.modules : []).slice(0, 40).map((m) => ({
       id: str(m.id, 40) || rid(4), title: str(m.title, 120) || "Modulo",
       lessons: (Array.isArray(m.lessons) ? m.lessons : []).slice(0, 200).map((l) => ({
-        id: str(l.id, 40) || rid(4), title: str(l.title, 160) || "Lezione", video: str(l.video, 400), desc: str(l.desc, 3000), pdf: str(l.pdf, 400), thumb: str(l.thumb, 300),
+        id: str(l.id, 40) || rid(4), title: str(l.title, 160) || "Lezione", video: str(l.video, 400), desc: str(l.desc, 3000), pdf: str(l.pdf, 400), thumb: str(l.thumb, 300), dur: str(l.dur, 8),
       })),
     })),
   };
