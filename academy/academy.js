@@ -559,7 +559,7 @@ function admCourses() {
       ${c.modules.map((m, j) => `<div class="am">
         <div class="am-hd"><b>${esc(m.title)}</b><div class="u-act">${j ? `<button data-mu="${i}.${j}" aria-label="Sposta su">${icon("up")}</button>` : ""}<button data-me="${i}.${j}" aria-label="Rinomina modulo">${icon("edit")}</button><button data-mx="${i}.${j}" aria-label="Elimina modulo">${icon("trash")}</button></div></div>
         ${m.lessons.map((l, k) => `<div class="al"><span class="al-n">${k + 1}</span><span class="grow ell">${esc(l.title)}</span>${videoSrc(l.video) ? `<em class="tag">${videoSrc(l.video).kind}</em>` : '<em class="tag warn">senza video</em>'}
-          <div class="u-act">${k ? `<button data-lu="${i}.${j}.${k}" aria-label="Sposta su">${icon("up")}</button>` : ""}<button data-le="${i}.${j}.${k}" aria-label="Modifica lezione">${icon("edit")}</button><button data-lx="${i}.${j}.${k}" aria-label="Elimina lezione">${icon("trash")}</button></div></div>`).join("")}
+          <div class="u-act">${k ? `<button data-lu="${i}.${j}.${k}" aria-label="Sposta su">${icon("up")}</button>` : ""}${k < m.lessons.length - 1 ? `<button data-ld="${i}.${j}.${k}" aria-label="Sposta giù">${icon("down")}</button>` : ""}<button data-lm="${i}.${j}.${k}" aria-label="Sposta in un'altra sezione" class="mv">Sposta</button><button data-le="${i}.${j}.${k}" aria-label="Modifica lezione">${icon("edit")}</button><button data-lx="${i}.${j}.${k}" aria-label="Elimina lezione">${icon("trash")}</button></div></div>`).join("")}
         <div class="am-add"><button data-le="${i}.${j}.-1">${icon("plus")}Lezione</button><button data-lb="${i}.${j}">${icon("plus")}Più lezioni insieme</button></div>
       </div>`).join("")}
       <div class="am-add top"><button data-ma="${i}">${icon("plus")}Nuovo modulo</button></div>
@@ -589,11 +589,28 @@ function admCourses() {
   on("data-mu", (i, j) => { const l = clone(); move(l[i].modules, j, -1); save(l, "Ordine aggiornato"); });
   on("data-mx", (i, j) => { if (!confirm(`Eliminare il modulo "${cs[i].modules[j].title}" e le sue lezioni?`)) return; const l = clone(); l[i].modules.splice(j, 1); save(l, "Modulo eliminato"); });
   on("data-lu", (i, j, k) => { const l = clone(); move(l[i].modules[j].lessons, k, -1); save(l, "Ordine aggiornato"); });
+  on("data-ld", (i, j, k) => { const l = clone(); move(l[i].modules[j].lessons, k, 1); save(l, "Ordine aggiornato"); });
+  // Sposta una lezione in un'altra sezione (anche di un altro corso): va in fondo alla sezione scelta.
+  const placeOptions = (cur) => cs.flatMap((c, ci) => c.modules.map((m, mi) => `<option value="${ci}.${mi}" ${cur === `${ci}.${mi}` ? "selected" : ""}>${cs.length > 1 ? esc(c.title) + " › " : ""}${mi + 1}. ${esc(m.title)}</option>`)).join("");
+  const moveLesson = (l, from, to) => {
+    const [fi, fj, fk] = from, [ti, tj] = to;
+    const [les] = l[fi].modules[fj].lessons.splice(fk, 1);
+    l[ti].modules[tj].lessons.push(les);
+  };
+  on("data-lm", (i, j, k) => formModal(`Sposta "${cs[i].modules[j].lessons[k].title}"`,
+    `<label class="fld"><span>Sezione in cui spostarla</span><select name="place">${placeOptions(`${i}.${j}`)}</select></label>`,
+    async (f) => {
+      const [ti, tj] = f.place.split(".").map(Number);
+      if (ti === i && tj === j) { closeModal(); return; }
+      const l = clone(); moveLesson(l, [i, j, k], [ti, tj]);
+      await saveCourses(l, `Spostata in "${cs[ti].modules[tj].title}"`); closeModal(); admCourses();
+    }, "Sposta"));
   on("data-lx", (i, j, k) => { if (!confirm(`Eliminare la lezione "${cs[i].modules[j].lessons[k].title}"?`)) return; const l = clone(); l[i].modules[j].lessons.splice(k, 1); save(l, "Lezione eliminata"); });
   on("data-le", (i, j, k) => {
     const les = k >= 0 ? cs[i].modules[j].lessons[k] : { title: "", video: "", desc: "", pdf: "", thumb: "" };
     formModal(k >= 0 ? "Modifica lezione" : "Nuova lezione",
       field("Titolo", "title", les.title, "text", "required") +
+      `<label class="fld"><span>Sezione</span><select name="place">${placeOptions(`${i}.${j}`)}</select></label>` +
       field("Video: link o codice da incorporare (Loom, YouTube, Vimeo, Google Drive)", "video", les.video, "text", 'placeholder="https://www.loom.com/share/…"') +
       `<p class="muted small" id="vk" style="margin:-6px 0 14px"></p>` +
       field("Descrizione (facoltativa)", "desc", les.desc, "textarea") +
@@ -605,7 +622,9 @@ function admCourses() {
         const video = linkFromEmbed(f.video);
         if (video && !videoSrc(video)) throw new Error("Link video non riconosciuto: usa un link Loom, YouTube, Vimeo o Google Drive");
         const l = clone(), item = { ...les, id: les.id || newId(), title: f.title, video, desc: f.desc, pdf: f.pdf.trim(), thumb: f.thumb, dur: f.dur.trim() };
-        if (k >= 0) l[i].modules[j].lessons[k] = item; else l[i].modules[j].lessons.push(item);
+        const [ti, tj] = (f.place || `${i}.${j}`).split(".").map(Number);
+        if (k >= 0) { l[i].modules[j].lessons[k] = item; if (ti !== i || tj !== j) moveLesson(l, [i, j, k], [ti, tj]); }
+        else l[ti].modules[tj].lessons.push(item);
         await saveCourses(l, k >= 0 ? "Lezione salvata" : "Lezione aggiunta"); closeModal(); admCourses();
       });
     bindImg($("#mBody"));
