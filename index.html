@@ -197,7 +197,7 @@ main { display: grid; gap: 28px; padding: 28px 0 40px; }
 .vs-col.us li::before { background-color: rgba(95,227,154,0.16); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235fe39a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
 
 /* Casi studio */
-.cases { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 44px; }
+.cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 44px; }
 .case { border-radius: var(--r-card); padding: 10px; display: flex; flex-direction: column; }
 .yt { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 18px; overflow: hidden; cursor: pointer; background: #000; }
 .yt img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s, filter .4s; filter: saturate(1.05) brightness(0.85); }
@@ -490,6 +490,16 @@ footer a:hover { color: #fff; }
         <div class="case-n">Caso studio</div>
         <p><b>Come lavora con il metodo Vendita Uno,</b> raccontato da lui.</p>
         <span>Massimiliano Bonomo, agenzia partner</span>
+      </div>
+    </article>
+    <article class="case well">
+      <button type="button" class="yt" data-id="ME48be4NcG0" aria-label="Guarda il caso studio">
+        <img src="https://i.ytimg.com/vi/ME48be4NcG0/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="play" aria-hidden="true"></span>
+      </button>
+      <div class="case-t">
+        <div class="case-n">Caso studio</div>
+        <p><b>I risultati con il metodo Vendita Uno,</b> raccontati in prima persona.</p>
+        <span>Agenzia partner</span>
       </div>
     </article>
   </div>
