@@ -32,6 +32,8 @@
 }
 html, body { height: 100%; }
 body { font-family: var(--sans); color: var(--white); background: #050a1a; -webkit-font-smoothing: antialiased; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+body, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input { -webkit-user-select: text; user-select: text; }
 button { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
@@ -64,7 +66,7 @@ body[data-sky="4"] .sea { opacity: 1; transform: none; }
 .dots i.on { width: 22px; background: var(--white); }
 .dots i.done { background: var(--gold); }
 .stage { position: relative; flex: 1; }
-.scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 22px 28px;
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; padding: 16px 22px 28px;
   opacity: 0; visibility: hidden; transform: translateY(28px) scale(.98); filter: blur(8px); transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease), visibility 0s .9s; overflow-y: auto; }
 .scene.on { opacity: 1; visibility: visible; transform: none; filter: none; transition: opacity .9s var(--ease) .15s, transform .9s var(--ease) .15s, filter .9s var(--ease) .15s, visibility 0s; }
 .scene.out { transform: translateY(-28px) scale(.98); }
@@ -123,14 +125,14 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 /* Cruciverba */
 .cw-clue { padding: 16px 18px; border-radius: 20px; font-size: 1.04rem; font-weight: 500; line-height: 1.35; min-height: 74px; display: flex; align-items: center; gap: 12px; text-align: left; margin-top: 18px; }
 .cw-clue b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 0.88rem; background: var(--gold); color: #3a2400; }
-.cw { --c: min(7.9vw, 40px); display: grid; grid-template-columns: calc(var(--c) * .6) repeat(10, var(--c)); gap: 4px; justify-content: center; margin-top: 18px; }
+.cw { --c: min(7.2vw, 38px); display: grid; grid-template-columns: calc(var(--c) * .6) repeat(11, var(--c)); gap: 4px; justify-content: center; margin-top: 18px; }
 .cw .cell { width: var(--c); height: var(--c); border-radius: 9px; border: 0; text-align: center; font: 700 calc(var(--c) * .5) var(--sans); text-transform: uppercase; color: var(--white); caret-color: transparent;
   background: rgba(255,255,255,0.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); outline: none; transition: background .3s, box-shadow .3s, transform .3s var(--spring); padding: 0; -webkit-appearance: none; appearance: none; }
-.cw .cell.key { background: rgba(255,210,122,0.2); box-shadow: inset 0 0 0 1.5px rgba(255,210,122,0.75); }
+.cw.reveal .cell.key { background: linear-gradient(180deg, #ffe3a3, #ffc35a); color: #3a2400; box-shadow: 0 0 18px rgba(255,200,100,0.6); transition-delay: var(--d, 0s); }
 .cw .cell.act { background: rgba(255,255,255,0.2); }
 .cw .cell:focus { box-shadow: inset 0 0 0 2px var(--white); transform: scale(1.06); }
 .cw .cell.solved { background: rgba(80,220,140,0.25); box-shadow: inset 0 0 0 1px rgba(120,240,170,0.6); }
-.cw .cell.key.solved { background: linear-gradient(180deg, #ffe3a3, #ffc35a); color: #3a2400; box-shadow: 0 0 18px rgba(255,200,100,0.6); }
+
 .cw .num { font-size: 0.7rem; font-weight: 700; color: var(--white-3); display: grid; place-items: center; }
 .cw-tools { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 .cw-tools .btn { padding: 11px 18px; font-size: 0.92rem; }
@@ -150,8 +152,106 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 #scr { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .8s var(--ease); }
 
 /* Carta d'imbarco */
-.pass { width: min(100%, 380px); margin: 22px auto 0; border-radius: 26px; overflow: hidden; text-align: left; color: #1b1b2e; background: #fffaf2; box-shadow: 0 30px 60px -20px rgba(40,10,40,0.6); transform: translateY(40px) rotateX(18deg); opacity: 0; transition: transform 1.2s var(--spring), opacity .8s var(--ease); }
-.pass.in { transform: none; opacity: 1; }
+.pass { position: absolute; left: 50%; top: 0; width: min(92vw, 380px); margin-left: calc(min(92vw, 380px) / -2); border-radius: 26px; overflow: hidden; text-align: left; color: #1b1b2e; background: #fffaf2;
+  box-shadow: 0 30px 60px -20px rgba(40,10,40,0.6); transform-origin: 50% 0; transform: translateY(210px) scale(.6); z-index: 2; opacity: 0; transition: opacity .3s; }
+.pass.show { opacity: 1; }
+.pass .stamp { position: absolute; right: 18px; top: 118px; padding: 8px 14px; border: 3px solid #e0607e; border-radius: 10px; color: #e0607e; font-weight: 800; font-size: 1.05rem; letter-spacing: 0.08em;
+  transform: rotate(-14deg) scale(3); opacity: 0; mix-blend-mode: multiply; }
+.pass .stamp.on { animation: stamp .45s cubic-bezier(.2,1.6,.4,1) forwards; }
+@keyframes stamp { to { transform: rotate(-14deg) scale(1); opacity: .9; } }
+
+/* Busta: si apre e la carta d'imbarco esce */
+.envstage { position: relative; height: min(430px, calc(min(92vw, 380px) * 0.95 + 40px)); width: 100%; margin: 18px auto 0; perspective: 1200px; }
+.env { position: absolute; left: 50%; bottom: 0; width: min(80vw, 300px); height: 220px; margin-left: calc(min(80vw, 300px) / -2); transform: scale(.4); opacity: 0; }
+.env.in { animation: envin .7s var(--spring) forwards; }
+@keyframes envin { to { transform: none; opacity: 1; } }
+.env.gone { animation: envout .8s var(--ease) forwards; }
+@keyframes envout { from { transform: none; opacity: 1; } to { transform: translateY(140px) scale(.9); opacity: 0; } }
+.envb { z-index: 1; } .envf { z-index: 3; }
+.env .back { position: absolute; inset: 0; border-radius: 14px; background: linear-gradient(180deg, #c9415e, #9b2c4c); }
+.env .front { position: absolute; inset: 0; border-radius: 14px; background: linear-gradient(170deg, #ff8a8f, #e0607e 60%, #c2557a);
+  clip-path: polygon(0 18%, 50% 62%, 100% 18%, 100% 100%, 0 100%); box-shadow: inset 0 -10px 20px rgba(0,0,0,0.15); }
+.env .flap { position: absolute; left: 0; right: 0; top: 0; height: 62%; transform-origin: 50% 0; z-index: 2; background: linear-gradient(180deg, #ff9aa0, #e0607e);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transition: transform .8s var(--ease); border-radius: 14px 14px 0 0; }
+.env.open .flap { transform: rotateX(180deg); }
+.envf .front::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 62%; background: linear-gradient(180deg, #ff9aa0, #e0607e); clip-path: polygon(0 0, 100% 0, 50% 100%); transition: opacity .25s; }
+.envf.open .front::after { opacity: 0; }
+.envf .front { clip-path: none; background: none; box-shadow: none; }
+.envf .front::before { content: ""; position: absolute; inset: 0; border-radius: 14px; background: linear-gradient(170deg, #ff8a8f, #e0607e 60%, #c2557a); clip-path: polygon(0 18%, 50% 62%, 100% 18%, 100% 100%, 0 100%); box-shadow: inset 0 -10px 20px rgba(0,0,0,0.15); }
+.env .seal { position: absolute; left: 50%; top: 52%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; z-index: 5; display: grid; place-items: center; font-size: 1.3rem;
+  background: radial-gradient(circle at 35% 30%, #ffe3a3, #e8a94a); box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: transform .4s var(--ease), opacity .4s; }
+.env.open .seal { transform: scale(0); opacity: 0; }
+.after-pass { opacity: 0; transform: translateY(16px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
+.after-pass.on { opacity: 1; transform: none; }
+
+/* Pronti, partenza, via! */
+.launch { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; }
+.launch.on { display: flex; }
+.launch .shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(10,8,30,0.55), rgba(10,8,30,0.85)); transition: opacity 1.2s var(--ease); }
+.launch.fade .shade { opacity: 0; }
+.cd { position: absolute; font-size: clamp(3.4rem, 16vw, 8rem); font-weight: 800; letter-spacing: -0.05em; color: #fff; opacity: 0; text-shadow: 0 10px 50px rgba(255,190,120,0.6); }
+.cd.go { animation: cd .9s var(--ease) forwards; }
+.cd.via { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--gold); font-size: clamp(4.4rem, 22vw, 11rem); }
+@keyframes cd { 0% { opacity: 0; transform: scale(2.2); filter: blur(14px); } 30% { opacity: 1; transform: scale(1); filter: none; } 75% { opacity: 1; transform: scale(.96); } 100% { opacity: 0; transform: scale(.7) translateY(-30px); filter: blur(6px); } }
+.jet { position: absolute; left: 0; top: 0; width: 120px; height: 120px; opacity: 0; will-change: transform; filter: drop-shadow(0 12px 18px rgba(0,0,0,0.35)); }
+.jet svg { width: 100%; height: 100%; }
+.cloud { position: absolute; left: 50%; top: 50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,0.95), rgba(255,255,255,0.6) 50%, rgba(255,255,255,0)); opacity: 0; will-change: transform, opacity; }
+.cloud.go { animation: cloud 1.6s var(--ease) forwards; }
+@keyframes cloud { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 35% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(3.2); } }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.flash.go { animation: flash 1s ease-out forwards; }
+@keyframes flash { 0% { opacity: 0; } 25% { opacity: .9; } 100% { opacity: 0; } }
+body.shake .app { animation: bodyshake .5s; }
+@keyframes bodyshake { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
+
+/* Quiz: vite e tempo */
+.qhud { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.lives { font-size: 1.05rem; letter-spacing: 2px; }
+.lives .lost { filter: grayscale(1); opacity: .3; }
+.timer { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.14); margin-top: 14px; overflow: hidden; }
+.timer i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffd27a, #ff8a65); transform-origin: 0 50%; }
+.timer.low i { background: linear-gradient(90deg, #ff6b6b, #ff8a8f); }
+.over { padding: 30px 22px; text-align: center; }
+.over .big { font-size: 3rem; }
+
+/* Memory: prepara la valigia */
+.mem { display: grid; grid-template-columns: repeat(4, min(19vw, 92px)); gap: 10px; justify-content: center; margin-top: 22px; perspective: 900px; }
+.card { position: relative; aspect-ratio: 1; border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .55s var(--spring); }
+.card.flip, .card.done { transform: rotateY(180deg); }
+.card .f, .card .b { position: absolute; inset: 0; border-radius: 18px; display: grid; place-items: center; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.card .f { background: linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 0 0 1px rgba(255,255,255,0.15); font-size: 1.4rem; color: rgba(255,255,255,0.6); }
+.card .b { transform: rotateY(180deg); background: linear-gradient(160deg, #fff7e6, #ffd9a0); font-size: min(9vw, 2.6rem); box-shadow: 0 10px 24px -10px rgba(0,0,0,0.4); }
+.card.done .b { background: linear-gradient(160deg, #e6fff1, #9ef0c4); }
+.card.miss { animation: nope .45s; }
+.memstat { margin-top: 16px; font-size: 0.95rem; color: var(--white-2); }
+.cw-left { font-size: 0.85rem; color: var(--white-3); align-self: center; }
+
+/* Indizi tra una prova e l'altra */
+.clue-ov { position: fixed; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5,8,24,0.78); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), visibility 0s .6s; }
+.clue-ov.on { opacity: 1; visibility: visible; transition: opacity .6s var(--ease); }
+.clue-box { width: min(100%, 440px); padding: 26px 20px 22px; text-align: center; background: linear-gradient(180deg, rgba(40,44,90,0.92), rgba(20,24,56,0.94)); transform: scale(.92) translateY(20px); transition: transform .7s var(--spring); }
+.clue-ov.on .clue-box { transform: none; }
+.clue-box .eyebrow { color: var(--gold); }
+.clue-box h3 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; margin-top: 8px; }
+.clue-box .how { font-size: 0.92rem; color: var(--white-2); margin-top: 6px; }
+.fog { position: relative; height: 170px; margin-top: 18px; border-radius: 22px; overflow: hidden; background: linear-gradient(160deg, #ffb36b, #e0607e); display: grid; place-items: center; }
+.fog .msg { font-family: var(--serif); font-style: italic; font-size: 2.6rem; color: #fff; text-shadow: 0 4px 20px rgba(120,20,40,0.4); }
+.fog canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; transition: opacity .8s; }
+.cipher { margin-top: 20px; font: 700 clamp(1.7rem, 7vw, 2.3rem) ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.08em; min-height: 1.4em; color: #fff; text-shadow: 0 0 18px rgba(127,211,255,0.7); }
+.cipher .ok { color: var(--gold); text-shadow: 0 0 18px rgba(255,210,122,0.8); }
+.hold { margin-top: 18px; position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+.hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,210,122,0.55); border-radius: inherit; z-index: -1; }
+.lock { position: relative; width: 230px; margin: 22px auto 0; }
+.lock .shackle { width: 120px; height: 90px; margin: 0 auto -18px; border: 16px solid #cfd6e6; border-bottom: 0; border-radius: 70px 70px 0 0; transform-origin: 85% 100%; transition: transform .7s var(--spring); box-shadow: inset 0 4px 8px rgba(0,0,0,0.25); }
+.lock.open .shackle { transform: translateY(-26px) rotate(-28deg); }
+.lock .body { position: relative; border-radius: 26px; padding: 18px 14px; background: linear-gradient(160deg, #ffd27a, #d99a2e); box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 20px 40px -14px rgba(0,0,0,0.6); display: flex; justify-content: center; gap: 8px; }
+.wheel { width: 44px; border-radius: 12px; background: #2a1b05; color: #fff; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.wheel button { border: 0; background: none; color: rgba(255,255,255,0.6); width: 100%; padding: 6px 0; font-size: 0.8rem; cursor: pointer; }
+.wheel b { font: 800 1.7rem ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.3; transition: transform .2s var(--spring); }
+.lock.bad .body { animation: nope .45s; }
+.lockhint { font-size: 0.9rem; color: var(--white-2); margin-top: 16px; min-height: 1.3em; }
+.title-swap { animation: swap .9s var(--ease); }
+@keyframes swap { 0% { opacity: 0; filter: blur(10px); transform: scale(1.15); } 100% { opacity: 1; filter: none; transform: none; } }
 .pass .ph { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: linear-gradient(120deg, #ff8a65, #e0607e 60%, #6b4a9e); color: #fff; }
 .pass .ph b { font-weight: 700; letter-spacing: -0.01em; }
 .pass .ph span { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: .9; }
@@ -191,7 +291,7 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <div class="app">
-  <div class="top"><div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="top"><div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   <main class="stage">
 
     <!-- 0 · Apertura -->
@@ -199,7 +299,7 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
       <div class="inner">
         <div class="eyebrow">Buon Natale, Greta</div>
         <h1>Il tuo regalo è <em>nascosto qui dentro.</em></h1>
-        <p class="sub">Per trovarlo dovrai superare qualche prova. Niente paura: le risposte le conosci già.</p>
+        <p class="sub">Per trovarlo dovrai superare quattro prove. Non sarà facile: concentrati, e non provare a indovinare dove andiamo.</p>
         <div class="gift" id="gift" role="button" tabindex="0" aria-label="Apri il pacco">
           <div class="box"></div><div class="rib-v"></div><div class="lid"></div><div class="bow"></div><div class="glow"></div>
         </div>
@@ -210,77 +310,112 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
     <!-- 1 · Quiz -->
     <section class="scene" data-scene="1">
       <div class="inner">
-        <div class="eyebrow">Prova 1 di 3</div>
+        <div class="eyebrow">Prova 1 di 4</div>
         <h2>Un piccolo <em>quiz</em></h2>
         <div class="qcard glass mt" id="qcard"></div>
         <p class="qmsg" id="qmsg"></p>
       </div>
     </section>
 
-    <!-- 2 · Cruciverba -->
-    <section class="scene" data-scene="2">
+    <!-- 3 · Cruciverba -->
+    <section class="scene" data-scene="3">
       <div class="inner">
-        <div class="eyebrow">Prova 2 di 3</div>
+        <div class="eyebrow">Prova 3 di 4</div>
         <h2>Il cruciverba <em>segreto</em></h2>
-        <p class="sub" style="margin-top:8px;font-size:0.98rem">Le caselle dorate, lette dall'alto in basso, ti diranno dove andiamo.</p>
+        <p class="sub" style="margin-top:8px;font-size:0.98rem">Risolvile tutte: alla fine, dentro il cruciverba, apparirà una parola segreta.</p>
         <div class="cw-clue glass" id="clue"><b>1</b><span></span></div>
         <div class="cw" id="cw"></div>
-        <div class="cw-tools"><button type="button" class="btn ghost" id="cwHint">Aiutino 💡</button></div>
+        <div class="cw-tools"><button type="button" class="btn ghost" id="cwHint">Aiutino 💡</button><span class="cw-left" id="cwLeft">3 aiutini in tutto</span></div>
         <div class="wordreveal" id="word" hidden></div>
-        <div id="cwNext" hidden><button type="button" class="btn gold mt" id="toScratch">Ma dov'è? ✨</button></div>
+        <div id="cwNext" hidden><button type="button" class="btn gold mt" id="toScratch">Insieme… ma dove? 🤫</button></div>
       </div>
     </section>
 
-    <!-- 3 · Gratta e vinci -->
-    <section class="scene" data-scene="3">
+    <!-- 2 · Memory -->
+    <section class="scene" data-scene="2">
       <div class="inner">
-        <div class="eyebrow">Prova 3 di 3</div>
-        <h2>Algarve, <em>Portogallo.</em></h2>
-        <p class="sub" style="margin-top:10px">Scogliere dorate, grotte sul mare, tramonti che non finiscono più. Ma cosa ci andiamo a fare? <b style="color:#fff">Gratta qui sotto con il dito.</b></p>
+        <div class="eyebrow">Prova 2 di 4</div>
+        <h2>Prepara la <em>valigia</em></h2>
+        <p class="sub" style="margin-top:8px;font-size:0.98rem">Trova tutte le coppie. Ricordati dove sono, perché si rigirano subito.</p>
+        <div class="mem" id="mem"></div>
+        <p class="memstat" id="memstat">Mosse: 0</p>
+        <div id="memNext" hidden><button type="button" class="btn gold mt" id="toCw">Valigia pronta 🧳</button></div>
+      </div>
+    </section>
+
+    <!-- 4 · Gratta e vinci -->
+    <section class="scene" data-scene="4">
+      <div class="inner">
+        <div class="eyebrow">Prova 4 di 4</div>
+        <h2 id="scrH">Dove <em>andiamo?</em></h2>
+        <p class="sub" style="margin-top:10px" id="scrSub">Fa caldo. C'è il mare. E ci andiamo insieme. Il resto è nascosto qui sotto: <b style="color:#fff">gratta con il dito.</b></p>
         <div class="scratch">
           <div class="prize">
             <div class="p1">Il tuo regalo di Natale</div>
             <div class="p2">Volo + Hotel<br>in Algarve</div>
+            <div class="p4" style="margin-top:4px">Portogallo</div>
             <div class="p3">quest'estate, io e te</div>
             <div class="p4">☀️ 🌊 ✈️</div>
           </div>
           <canvas id="scr" aria-label="Gratta per scoprire il regalo"></canvas>
         </div>
-        <div id="scrNext" style="visibility:hidden"><button type="button" class="btn gold mt" id="toPass">Il tuo biglietto ✈️</button></div>
+        <div id="scrNext" style="visibility:hidden"><button type="button" class="btn gold mt" id="toPass">Imbarcati ✈️</button></div>
       </div>
     </section>
 
-    <!-- 4 · Carta d'imbarco -->
-    <section class="scene" data-scene="4">
+    <!-- 5 · Carta d'imbarco -->
+    <section class="scene" data-scene="5">
       <div class="inner">
         <div class="eyebrow" style="color:rgba(255,255,255,0.8)">Si parte</div>
         <h2>Buon Natale, <em style="color:#fff">amore mio.</em></h2>
-        <div class="pass" id="pass">
-          <div class="ph"><b>Love Airlines</b><span>Carta d'imbarco</span></div>
-          <div class="route">
-            <div><div class="code">❄︎</div><div class="city">L'inverno</div></div>
-            <div class="plane"></div>
-            <div style="text-align:right"><div class="code">FAO</div><div class="city">Faro, Algarve</div></div>
+        <div class="envstage" id="envstage">
+          <div class="env envb"><div class="back"></div><div class="flap"></div></div>
+          <div class="pass" id="pass">
+            <div class="ph"><b>Love Airlines</b><span>Carta d'imbarco</span></div>
+            <div class="route">
+              <div><div class="code">❄︎</div><div class="city">L'inverno</div></div>
+              <div class="plane"></div>
+              <div style="text-align:right"><div class="code">FAO</div><div class="city">Faro, Algarve</div></div>
+            </div>
+            <div class="grid">
+              <div><span>Passeggera</span><b>Greta</b></div>
+              <div><span>Partenza</span><b>Estate 2027</b></div>
+              <div><span>Classe</span><b>Amore</b></div>
+              <div><span>Posto</span><b>Vicino a me</b></div>
+              <div><span>Hotel</span><b>Incluso</b></div>
+              <div><span>Bagaglio</span><b>Costume</b></div>
+            </div>
+            <div class="tear"></div>
+            <div class="foot"><p>Valido per un'estate<br>insieme a me.</p><div class="bars" aria-hidden="true"></div></div>
+            <div class="stamp" id="stamp">IMBARCATA ✓</div>
           </div>
-          <div class="grid">
-            <div><span>Passeggera</span><b>Greta</b></div>
-            <div><span>Partenza</span><b>Estate 2027</b></div>
-            <div><span>Classe</span><b>Amore</b></div>
-            <div><span>Posto</span><b>Vicino a me</b></div>
-            <div><span>Hotel</span><b>Incluso</b></div>
-            <div><span>Bagaglio</span><b>Costume</b></div>
-          </div>
-          <div class="tear"></div>
-          <div class="foot"><p>Valido per un'estate<br>insieme a me.</p><div class="bars" aria-hidden="true"></div></div>
+          <div class="env envf"><div class="front"></div><div class="seal">❤️</div></div>
         </div>
-        <p class="letter">Quest'estate ti porto in Algarve: volo, hotel, mare, sole e noi due.<br>Grazie di essere tu. Ti amo <span class="heart">❤️</span><span class="sig">Samuele</span></p>
-        <button type="button" class="btn ghost mt" id="again">Rivivi dall'inizio</button>
+        <div class="after-pass" id="afterPass">
+          <p class="letter">Quest'estate ti porto in Algarve: volo, hotel, mare, sole e noi due.<br>Grazie di essere tu. Ti amo <span class="heart">❤️</span><span class="sig">Samuele</span></p>
+          <button type="button" class="btn ghost mt" id="again">Rivivi dall'inizio</button>
+        </div>
       </div>
     </section>
 
   </main>
 </div>
-<div class="hint-tap" id="hintTap">Tocca e trascina: la neve si sposta ❄︎</div>
+<div class="clue-ov" id="clueOv" role="dialog" aria-modal="true" aria-labelledby="clueH">
+  <div class="clue-box glass">
+    <div class="eyebrow" id="clueEb">Indizio</div>
+    <h3 id="clueH"></h3>
+    <p class="how" id="clueHow"></p>
+    <div id="clueBody"></div>
+    <button type="button" class="btn gold mt" id="clueGo" hidden>Avanti</button>
+  </div>
+</div>
+<div class="launch" id="launch" aria-hidden="true">
+  <div class="shade"></div>
+  <div class="cd" id="cd1">Pronti…</div><div class="cd" id="cd2">Partenza…</div><div class="cd via" id="cd3">Via!</div>
+  <div class="jet" id="jet"><svg viewBox="0 0 64 64"><path fill="#fff" d="M60 6c-2-2-6-1-9 2L39 20 13 13c-1 0-2 0-3 1l-3 3 21 11-9 10-8-1-3 3 9 4 4 9 3-3-1-8 10-9 11 21 3-3c1-1 1-2 1-3l-7-26L58 15c3-3 4-7 2-9z"/></svg></div>
+  <div class="flash" id="flash"></div>
+</div>
+<div class="hint-tap" id="hintTap">Tieni premuto sullo schermo e poi lascia… ❄︎</div>
 
 <script>
 (function () {
@@ -292,7 +427,8 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 
   // ---------- Neve: si sposta col dito, alla fine diventa luce d'estate ----------
   var sc = $('snow'), sx = sc.getContext('2d'), W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
-  var flakes = [], pointer = { x: -999, y: -999, vx: 0, down: false, t: 0 }, wind = 0, summer = 0, summerTarget = 0;
+  var flakes = [], pointer = { x: -999, y: -999, vx: 0, down: false, t: 0 }, wind = 0, summer = 0, summerTarget = 0, heartUntil = 0, burst = null;
+  function snowHeart(ms) { heartUntil = performance.now() + ms; buzz([30, 80, 30, 80, 30]); }
   function resize() {
     W = innerWidth; H = innerHeight;
     [sc, $('fx')].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); });
@@ -312,8 +448,23 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
     for (var i = 0; i < flakes.length; i++) {
       var f = flakes[i];
       f.sway += 0.01 + f.z * 0.01;
-      var dx = f.x - pointer.x, dy = f.y - pointer.y, d2 = dx * dx + dy * dy, R = pointer.down ? 150 : 100;
-      if (d2 < R * R) { var d = Math.sqrt(d2) || 1, k = (1 - d / R) * (pointer.down ? 3.2 : 1.6); f.vx += dx / d * k; f.y += dy / d * k * 0.6; }
+      if (heartUntil > performance.now()) {
+        var tt = (i / flakes.length) * 6.283, hs = Math.min(W, H) * 0.022;
+        var tx = W / 2 + hs * 16 * Math.pow(Math.sin(tt), 3), ty = H * 0.42 - hs * (13 * Math.cos(tt) - 5 * Math.cos(2 * tt) - 2 * Math.cos(3 * tt) - Math.cos(4 * tt));
+        f.x += (tx - f.x) * 0.06; f.y += (ty - f.y) * 0.06; f.vx = 0;
+        sx.beginPath(); sx.arc(f.x, f.y, f.r * 1.1, 0, 6.283); sx.fillStyle = 'rgba(255,' + (200 + Math.round(f.z * 40)) + ',' + (200 + Math.round(f.z * 30)) + ',0.95)'; sx.fill();
+        continue;
+      }
+      var dx = f.x - pointer.x, dy = f.y - pointer.y, d2 = dx * dx + dy * dy;
+      if (pointer.down && d2 < 200 * 200) {
+        // tieni premuto: la neve gira intorno al dito
+        var d = Math.sqrt(d2) || 1, k = (1 - d / 200);
+        f.vx += (-dx / d * 0.9 - dy / d * 1.4) * k; f.y += (-dy / d * 0.9 + dx / d * 1.4) * k;
+      } else if (!pointer.down && d2 < 100 * 100) {
+        var d = Math.sqrt(d2) || 1, k = (1 - d / 100) * 1.6; f.vx += dx / d * k; f.y += dy / d * k * 0.6;
+      }
+      if (burst && burst.t > performance.now()) { var bx = f.x - burst.x, by = f.y - burst.y, bd = Math.sqrt(bx * bx + by * by) || 1; if (bd < 220 && !f.bursted) { f.vx += bx / bd * 9 * (1 - bd / 220); f.y += by / bd * 6 * (1 - bd / 220); f.bursted = true; } }
+      else f.bursted = false;
       f.vx *= 0.94;
       // inverno: scende; estate: sale piano come luce
       var fall = f.vy * (1 - summer) - (0.25 + f.z * 0.5) * summer;
@@ -332,7 +483,7 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
   function onMove(x, y) { var nx = x; pointer.vx = nx - pointer.x; if (pointer.x > -900) wind += Math.max(-1, Math.min(1, pointer.vx * 0.02)); pointer.x = nx; pointer.y = y; }
   addEventListener('pointermove', function (e) { onMove(e.clientX, e.clientY); hideHint(); }, { passive: true });
   addEventListener('pointerdown', function (e) { pointer.down = true; onMove(e.clientX, e.clientY); }, { passive: true });
-  addEventListener('pointerup', function () { pointer.down = false; setTimeout(function () { if (!pointer.down) { pointer.x = -999; pointer.y = -999; } }, 300); }, { passive: true });
+  addEventListener('pointerup', function () { if (pointer.down && pointer.x > -900) burst = { x: pointer.x, y: pointer.y, t: performance.now() + 60 }; pointer.down = false; setTimeout(function () { if (!pointer.down) { pointer.x = -999; pointer.y = -999; } }, 300); }, { passive: true });
   addEventListener('resize', resize);
   var hintDone = false;
   function hideHint() { if (hintDone) return; hintDone = true; setTimeout(function () { $('hintTap').style.opacity = 0; }, 1500); }
@@ -352,7 +503,7 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
   function drawFx() {
     fx.clearRect(0, 0, W, H);
     for (var i = parts.length - 1; i >= 0; i--) {
-      var p = parts[i]; p.age++; p.vy += p.g; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      var p = parts[i]; p.age++; p.vy += p.g; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr; if (p.grow) p.r += p.grow;
       var a = Math.max(0, 1 - p.age / p.life);
       if (a <= 0 || p.y > H + 40) { parts.splice(i, 1); continue; }
       fx.save(); fx.globalAlpha = a; fx.translate(p.x, p.y); fx.rotate(p.rot); fx.fillStyle = p.c;
@@ -363,20 +514,20 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
   function loop() { drawSnow(); drawFx(); requestAnimationFrame(loop); }
 
   // ---------- Scene ----------
-  var scene = 0;
+  var scene = 0, SKY = [0, 1, 2, 2, 3, 4], WARM = [0, 0, 0.1, 0.2, 0.45, 1];
   function go(n) {
     var cur = document.querySelector('.scene.on');
     if (cur) { cur.classList.add('out'); cur.classList.remove('on'); setTimeout(function () { cur.classList.remove('out'); }, 900); }
     var next = document.querySelector('[data-scene="' + n + '"]');
     next.classList.add('on'); next.scrollTop = 0;
     scene = n; save('scene', n);
-    document.body.dataset.sky = String(n);
-    summerTarget = n >= 4 ? 1 : n === 3 ? 0.45 : 0;
-    var dots = document.querySelectorAll('#dots i');
-    dots.forEach(function (d, i) { d.className = i < n ? 'done' : i === n ? 'on' : ''; });
-    if (n === 2) setTimeout(focusRow, 950);
-    if (n === 3) setTimeout(function () { window.scratchResize && window.scratchResize(); }, 50);
-    if (n === 4) setTimeout(function () { $('pass').classList.add('in'); confetti(); buzz([40, 60, 40, 60, 120]); }, 700);
+    document.body.dataset.sky = String(SKY[n]);
+    summerTarget = WARM[n];
+    document.querySelectorAll('#dots i').forEach(function (d, i) { d.className = i < n ? 'done' : i === n ? 'on' : ''; });
+    if (n === 1) renderQ();
+    if (n === 2) renderMem();
+    if (n === 3) setTimeout(focusRow, 950);
+    if (n === 4) setTimeout(function () { window.scratchResize && window.scratchResize(); }, 50);
   }
 
   // Apertura: il pacco si apre
@@ -386,53 +537,113 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
     setTimeout(function () {
       g.classList.remove('shake'); g.classList.add('open'); buzz([20, 40, 60]);
       var r = g.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + 40, 70, ['#ffd27a', '#fff3d1', '#ffffff', '#ff8a8f'], 7);
-      setTimeout(function () { go(1); renderQ(); }, 1300);
+      setTimeout(function () { go(1); }, 1300);
     }, 1000);
   }
   $('gift').addEventListener('click', openGift);
   $('gift').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGift(); } });
   $('start').addEventListener('click', openGift);
 
-  // ---------- Quiz ----------
+  // ---------- Quiz: 8 domande difficili, 20 secondi l'una, 3 vite ----------
   var Q = [
-    { q: 'Partiamo facili. Chi ti ama più di tutti al mondo?', o: ['Samuele', 'Sempre Samuele', 'Ovviamente Samuele', 'Samuele, chi se no?'], a: -1, ok: 'Esatto. Qualsiasi risposta era giusta 😌' },
-    { q: 'Primo indizio: in quale Paese si mangiano i pastéis de nata appena sfornati?', o: ['Spagna', 'Portogallo', 'Grecia', 'Francia'], a: 1, ok: 'Sì! Segnati questo indizio 🥐', no: 'Fuochino… pensa al mare dell\'Atlantico.' },
-    { q: 'Secondo indizio: quale grotta sul mare ha un buco nel soffitto da cui entra il sole?', o: ['Grotte di Frasassi', 'Grotta di Benagil', 'Grotta Gigante', 'Grotta del Cane'], a: 1, ok: 'Proprio lei. Ci entreremo insieme 🌊', no: 'No… è una grotta che si raggiunge in barca.' },
-    { q: 'Cosa dovrai mettere in valigia per questo regalo?', o: ['Un piumino', 'Gli sci', 'Un costume', 'La sciarpa di lana'], a: 2, ok: 'Sì, anche se fuori nevica ☀️', no: 'Fa freddo adesso, ma pensa più avanti…' },
-    { q: 'Ultima: in che stagione si parte?', o: ['Primavera', 'Estate', 'Autunno', 'Inverno'], a: 1, ok: 'Estate! Hai superato la prima prova 🎉', no: 'Pensa al caldo, al sole, alle giornate lunghe.' }
+    { q: 'Riscaldamento. Chi ti ama più di tutti al mondo?', o: ['Samuele', 'Sempre Samuele', 'Ovviamente Samuele', 'Samuele, chi se no?'], a: '*', ok: 'Giusto. Da qui in poi si fa sul serio 😏' },
+    { q: 'Quanti cuori ha un polpo?', o: ['Uno', 'Due', 'Tre', 'Otto'], a: 'Tre', ok: 'Tre! Uno in più di quanti me ne hai rubati.' },
+    { q: 'E di che colore è il suo sangue?', o: ['Rosso', 'Blu', 'Verde', 'Trasparente'], a: 'Blu', ok: 'Blu. Strano, vero? Abituati, oggi è tutto strano 👀' },
+    { q: 'Quale animale ha impronte digitali quasi identiche alle nostre?', o: ['Il gorilla', 'Il koala', 'Lo scimpanzé', 'Il panda'], a: 'Il koala', ok: 'Il koala! Nessuno se lo aspetta mai.' },
+    { q: 'Qual è il pianeta più caldo del sistema solare?', o: ['Mercurio', 'Venere', 'Marte', 'Giove'], a: 'Venere', ok: 'Venere, la dea dell\'amore. Ovviamente 🔥' },
+    { q: 'Quanto ci mette la luce del Sole ad arrivare fino a noi?', o: ['8 secondi', '8 minuti', '8 ore', '1 giorno'], a: '8 minuti', ok: 'Circa 8 minuti. Tu invece mi illumini subito.' },
+    { q: 'Qual è l\'unico mammifero capace di volare davvero?', o: ['Lo scoiattolo volante', 'Il pipistrello', 'Il petauro', 'Il colugo'], a: 'Il pipistrello', ok: 'Esatto, gli altri planano soltanto.' },
+    { q: 'In che anno è stato presentato il primo iPhone?', o: ['2005', '2007', '2008', '2010'], a: '2007', ok: 'Esatto. Ricordati questo numero… ti servirà 🔐' }
   ];
-  var qi = load('qi', 0), qLock = false;
+
+  var qi = 0, lives = 3, qLock = false, qTimer = 0, qT0 = 0, QT = 20000, qOrder = [];
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function hearts() { var h = ''; for (var i = 0; i < 3; i++) h += '<span class="' + (i < lives ? '' : 'lost') + '">❤️</span>'; return h; }
   function renderQ() {
-    if (qi >= Q.length) { go(2); return; }
-    var q = Q[qi];
-    $('qcard').innerHTML = '<div class="qfade"><div class="qnum">Domanda ' + (qi + 1) + ' di ' + Q.length + '</div><div class="qtext">' + q.q + '</div><div class="opts">' +
-      q.o.map(function (t, i) { return '<button type="button" class="opt" data-i="' + i + '"><b>' + 'ABCD'[i] + '</b><span>' + t + '</span></button>'; }).join('') + '</div></div>';
+    clearInterval(qTimer);
+    if (qi >= Q.length) { setTimeout(function () { showClue('fog', function () { go(2); }); }, 300); return; }
+    var q = Q[qi]; qOrder = qi === 0 ? q.o : shuffle(q.o);
+    $('qcard').innerHTML = '<div class="qfade"><div class="qhud"><div class="qnum">Domanda ' + (qi + 1) + ' di ' + Q.length + '</div><div class="lives" id="lives">' + hearts() + '</div></div>' +
+      '<div class="timer" id="timer"><i id="tbar"></i></div><div class="qtext">' + q.q + '</div><div class="opts">' +
+      qOrder.map(function (t, i) { return '<button type="button" class="opt" data-t="' + t.replace(/"/g, '&quot;') + '"><b>' + 'ABCD'[i] + '</b><span>' + t + '</span></button>'; }).join('') + '</div></div>';
     $('qmsg').textContent = ''; qLock = false;
+    qT0 = Date.now();
+    qTimer = setInterval(function () {
+      var left = Math.max(0, 1 - (Date.now() - qT0) / QT), bar = $('tbar'); if (!bar) return;
+      bar.style.transform = 'scaleX(' + left + ')'; $('timer').classList.toggle('low', left < 0.3);
+      if (left <= 0) { clearInterval(qTimer); miss('Tempo scaduto! ⏱️'); }
+    }, 100);
+  }
+  function miss(msg) {
+    lives--; buzz([30, 50, 30]);
+    if ($('lives')) $('lives').innerHTML = hearts();
+    if (lives <= 0) {
+      clearInterval(qTimer); qLock = true;
+      $('qcard').innerHTML = '<div class="over qfade"><div class="big">💔</div><div class="qtext" style="text-align:center">Vite finite!</div><p class="sub" style="font-size:1rem">Niente regalo senza fatica 😘 Si ricomincia dalla prima domanda.</p><button type="button" class="btn mt" id="qRetry">Riprova</button></div>';
+      $('qmsg').textContent = '';
+      $('qRetry').onclick = function () { qi = 0; lives = 3; renderQ(); };
+      return;
+    }
+    $('qmsg').textContent = msg + ' Ti restano ' + lives + (lives === 1 ? ' vita.' : ' vite.');
+    if (msg.indexOf('Tempo') === 0) setTimeout(renderQ, 1300);
   }
   $('qcard').addEventListener('click', function (e) {
     var b = e.target.closest('.opt'); if (!b || qLock) return;
-    var q = Q[qi], i = +b.dataset.i;
-    if (q.a === -1 || i === q.a) {
-      qLock = true; b.classList.add('ok'); $('qmsg').textContent = q.ok; buzz(25);
+    var q = Q[qi], t = b.dataset.t;
+    if (q.a === '*' || t === q.a) {
+      qLock = true; clearInterval(qTimer); b.classList.add('ok'); $('qmsg').textContent = q.ok; buzz(25);
       var r = b.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 30, ['#7df0b0', '#ffffff', '#ffd27a'], 5);
-      setTimeout(function () { qi++; save('qi', qi); renderQ(); }, 1400);
+      setTimeout(function () { qi++; renderQ(); }, 1500);
     } else {
-      b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('qmsg').textContent = q.no + ' Riprova, amore 😘'; buzz([20, 40, 20]);
+      b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); b.disabled = true;
+      miss('Sbagliato!');
     }
   });
 
-  // ---------- Cruciverba: le caselle dorate formano ALGARVE ----------
-  var KEY = 3, COLS = 10;
+  // ---------- Memory: 8 coppie, le carte si rigirano subito ----------
+  var ICONS = ['☀️', '🌊', '✈️', '🏖️', '🐬', '🍹', '🐚', '🌅'], memOpen = [], memDone = 0, memMoves = 0, memLock = false;
+  function renderMem() {
+    if ($('mem').children.length) return;
+    var deck = shuffle(ICONS.concat(ICONS));
+    $('mem').innerHTML = deck.map(function (ic, i) { return '<button type="button" class="card" data-ic="' + ic + '" aria-label="Carta ' + (i + 1) + '"><span class="f">❄︎</span><span class="b">' + ic + '</span></button>'; }).join('');
+  }
+  $('mem').addEventListener('click', function (e) {
+    var c = e.target.closest('.card'); if (!c || memLock || c.classList.contains('flip') || c.classList.contains('done')) return;
+    c.classList.add('flip'); memOpen.push(c); buzz(8);
+    if (memOpen.length < 2) return;
+    memMoves++; $('memstat').textContent = 'Mosse: ' + memMoves;
+    var a = memOpen[0], b = memOpen[1]; memOpen = [];
+    if (a.dataset.ic === b.dataset.ic) {
+      setTimeout(function () {
+        a.classList.add('done'); b.classList.add('done'); memDone++; buzz(25);
+        var r = b.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 18, ['#7df0b0', '#fff', '#ffd27a'], 4);
+        if (memDone === ICONS.length) {
+          $('memstat').textContent = 'Valigia pronta in ' + memMoves + ' mosse! 🧳';
+          var g = $('mem').getBoundingClientRect(); sparkle(g.left + g.width / 2, g.top + g.height / 2, 90, ['#ffd27a', '#fff', '#7fd3ff', '#ff8a65'], 8);
+          $('memNext').hidden = false; setTimeout(function () { $('memNext').scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 100);
+        }
+      }, 350);
+    } else {
+      memLock = true;
+      setTimeout(function () { a.classList.add('miss'); b.classList.add('miss'); }, 450);
+      setTimeout(function () { a.classList.remove('flip', 'miss'); b.classList.remove('flip', 'miss'); memLock = false; }, 900);
+    }
+  });
+  $('toCw').addEventListener('click', function () { showClue('decode', function () { go(3); }); });
+
+  // ---------- Cruciverba: la parola segreta compare solo alla fine ----------
+  var KEY = 5;
   var WORDS = [
-    { w: 'MARE', k: 1, c: 'Ci faremo il bagno ogni giorno, al caldo.' },
-    { w: 'SOLE', k: 2, c: 'Ci scalderà dalla mattina alla sera.' },
-    { w: 'VIAGGIO', k: 3, c: 'Quello che faremo insieme quest\'estate.' },
-    { w: 'VALIGIA', k: 1, c: 'Inizia pure a prepararla (con calma).' },
-    { w: 'TRAMONTO', k: 1, c: 'Lo guarderemo insieme dalle scogliere.' },
-    { w: 'VOLO', k: 0, c: 'Ci porta lì, sopra le nuvole.' },
-    { w: 'HOTEL', k: 3, c: 'Dove dormiremo, con vista sul mare.' }
+    { w: 'VIAGGIO', k: 1, c: 'Comincia con una valigia e finisce con mille foto.' },
+    { w: 'TRAMONTO', k: 5, c: 'Arancione, romantico, succede ogni sera sopra l\'acqua.' },
+    { w: 'SOLE', k: 0, c: 'Una stella che ti abbronzerà.' },
+    { w: 'VALIGIA', k: 3, c: 'Ha le ruote ma non è una macchina, e tu la riempirai troppo.' },
+    { w: 'MARE', k: 3, c: 'Salato, enorme, e ci farai il bagno ogni giorno.' },
+    { w: 'COSTUME', k: 5, c: 'A Natale non ti serve. Presto sì.' },
+    { w: 'HOTEL', k: 3, c: 'Ha le stelle, ma non è il cielo.' }
   ];
-  var cw = $('cw'), cells = [], row = 0, solved = load('cw', WORDS.map(function () { return false; }));
+
+  var cw = $('cw'), cells = [], row = 0, solved = WORDS.map(function () { return false; }), hintsLeft = 3;
   WORDS.forEach(function (o, r) {
     var off = KEY - o.k; cells[r] = [];
     var num = document.createElement('div'); num.className = 'num'; num.textContent = r + 1; num.style.gridRow = r + 1; num.style.gridColumn = off + 1; cw.appendChild(num);
@@ -441,7 +652,7 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
       inp.className = 'cell' + (j === o.k ? ' key' : ''); inp.maxLength = 1; inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false;
       inp.setAttribute('autocapitalize', 'characters'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('aria-label', 'Riga ' + (r + 1) + ' lettera ' + (j + 1));
       inp.style.gridRow = r + 1; inp.style.gridColumn = off + j + 2; inp.dataset.r = r; inp.dataset.j = j;
-      if (solved[r]) { inp.value = o.w[j]; inp.classList.add('solved'); inp.readOnly = true; }
+      if (j === o.k) inp.style.setProperty('--d', (r * 0.15) + 's');
       cw.appendChild(inp); cells[r].push(inp);
     }
   });
@@ -456,19 +667,19 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
   function checkRow(r) {
     var v = cells[r].map(function (c) { return c.value.toUpperCase(); }).join('');
     if (v === WORDS[r].w) {
-      solved[r] = true; save('cw', solved);
+      solved[r] = true;
       cells[r].forEach(function (c, i) { setTimeout(function () { c.classList.add('solved'); c.readOnly = true; }, i * 60); });
       buzz(30);
-      var rc = cells[r][WORDS[r].k].getBoundingClientRect(); sparkle(rc.left + rc.width / 2, rc.top + rc.height / 2, 24, ['#ffd27a', '#fff', '#7df0b0'], 4);
+      var rc = cells[r][cells[r].length - 1].getBoundingClientRect(); sparkle(rc.left + rc.width / 2, rc.top + rc.height / 2, 20, ['#7df0b0', '#fff'], 4);
       if (solved.every(Boolean)) setTimeout(allSolved, 700); else setTimeout(focusRow, 500);
-    } else if (v.length === WORDS[r].w.length && cells[r].every(function (c) { return c.value; })) {
-      cells[r].forEach(function (c) { c.classList.remove('no'); c.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 300 }); });
+    } else if (cells[r].every(function (c) { return c.value; })) {
+      cells[r].forEach(function (c) { c.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 300 }); });
     }
   }
   cw.addEventListener('focusin', function (e) { var c = e.target.closest('.cell'); if (c) { var r = +c.dataset.r; if (!solved[r]) setRow(r); } });
   cw.addEventListener('input', function (e) {
     var c = e.target; if (!c.classList.contains('cell')) return;
-    c.value = (c.value || '').replace(/[^a-zA-ZàèéìòùÀÈÉÌÒÙ]/g, '').slice(-1).toUpperCase();
+    c.value = (c.value || '').replace(/[^a-zA-Z]/g, '').slice(-1).toUpperCase();
     var r = +c.dataset.r, j = +c.dataset.j;
     if (c.value && cells[r][j + 1]) cells[r][j + 1].focus();
     checkRow(r);
@@ -482,25 +693,32 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { var nr = r + (e.key === 'ArrowDown' ? 1 : -1); if (cells[nr]) { e.preventDefault(); (cells[nr][Math.min(j, cells[nr].length - 1)]).focus(); } }
   });
   $('cwHint').addEventListener('click', function () {
+    if (hintsLeft <= 0) return;
     var r = solved[row] ? solved.indexOf(false) : row; if (r < 0) return;
     var j = cells[r].findIndex(function (c, i) { return c.value.toUpperCase() !== WORDS[r].w[i]; }); if (j < 0) return;
+    hintsLeft--; $('cwLeft').textContent = hintsLeft ? 'Ne restano ' + hintsLeft : 'Aiutini finiti!';
+    if (!hintsLeft) $('cwHint').disabled = true, $('cwHint').style.opacity = .4;
     cells[r][j].value = WORDS[r].w[j]; cells[r][j].animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
     checkRow(r); if (!solved[r]) { var n = cells[r][j + 1]; if (n) n.focus(); }
   });
   function allSolved() {
-    $('clue').innerHTML = '<b>★</b><span>Bravissima! Leggi le caselle dorate…</span>';
+    $('clue').innerHTML = '<b>★</b><span>Bravissima! Ora guarda la colonna che si accende…</span>';
     try { document.activeElement.blur(); } catch (e) {}
-    $('cwHint').hidden = true;
-    var w = $('word'); w.hidden = false; w.innerHTML = 'ALGARVE'.split('').map(function (l, i) { return '<span style="animation-delay:' + (i * 0.12) + 's">' + l + '</span>'; }).join('');
-    requestAnimationFrame(function () { w.classList.add('go'); });
-    setTimeout(function () { var r = w.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 90, ['#ffd27a', '#ffe9b8', '#fff', '#ff8a65'], 8); buzz([30, 50, 30]); $('cwNext').hidden = false; setTimeout(function () { $('cwNext').scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 100); }, 1000);
+    $('cwHint').parentNode.hidden = true;
+    cw.classList.add('reveal');
+    var w = $('word');
+    setTimeout(function () {
+      w.hidden = false; w.innerHTML = 'INSIEME'.split('').map(function (l, i) { return '<span style="animation-delay:' + (i * 0.12) + 's">' + l + '</span>'; }).join('');
+      requestAnimationFrame(function () { w.classList.add('go'); });
+    }, 1300);
+    setTimeout(function () { snowHeart(4200); $('clue').innerHTML = '<b>❤</b><span>Insieme. Ma dove? Non è ancora il momento di saperlo… 🤫</span>'; var r = w.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 90, ['#ffd27a', '#ffe9b8', '#fff', '#ff8a65'], 8); buzz([30, 50, 30]); $('cwNext').hidden = false; setTimeout(function () { $('cwNext').scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 100); }, 2400);
   }
-  $('toScratch').addEventListener('click', function () { go(3); });
+  $('toScratch').addEventListener('click', function () { showClue('lock', function () { go(4); }); });
 
   // ---------- Gratta e vinci ----------
-  var scr = $('scr'), sctx = scr.getContext('2d'), scratched = load('scratched', false), scrDone = false, moves = 0, last = null;
+  var scr = $('scr'), sctx = scr.getContext('2d'), scrDone = false, moves = 0, last = null;
   window.scratchResize = function () {
-    if (scrDone || scratched) { scr.style.opacity = 0; scr.style.pointerEvents = 'none'; $('scrNext').style.visibility = 'visible'; return; }
+    if (scrDone) { scr.style.opacity = 0; scr.style.pointerEvents = 'none'; $('scrNext').style.visibility = 'visible'; return; }
     var r = scr.getBoundingClientRect(); if (!r.width) return;
     scr.width = r.width * DPR; scr.height = r.height * DPR; sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     var g = sctx.createLinearGradient(0, 0, r.width, r.height);
@@ -520,26 +738,176 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
     var d = sctx.getImageData(0, 0, scr.width, scr.height).data, clear = 0, tot = 0;
     for (var i = 3; i < d.length; i += 4 * 24) { tot++; if (d[i] < 40) clear++; }
     if (clear / tot > 0.5 && !scrDone) {
-      scrDone = true; save('scratched', true); scr.style.opacity = 0; scr.style.pointerEvents = 'none';
+      scrDone = true; scr.style.opacity = 0; scr.style.pointerEvents = 'none';
       var r = scr.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 120, ['#ffd27a', '#ff8a65', '#fff', '#7fd3ff', '#e0607e'], 9); buzz([40, 60, 40, 60, 100]);
-      setTimeout(function () { $('scrNext').style.visibility = 'visible'; }, 700);
+      setTimeout(function () { var h = $('scrH'); h.innerHTML = 'Algarve, <em>Portogallo.</em>'; h.classList.add('title-swap'); $('scrSub').textContent = 'Scogliere dorate, grotte sul mare, tramonti che non finiscono più. Quest\'estate, io e te.'; $('scrSub').classList.add('title-swap'); $('scrNext').style.visibility = 'visible'; }, 700);
     }
   }
   scr.addEventListener('pointerdown', function (e) { e.preventDefault(); scr.setPointerCapture(e.pointerId); last = null; scratchAt(e.clientX, e.clientY); });
   scr.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'touch') scratchAt(e.clientX, e.clientY); });
   scr.addEventListener('pointerup', function () { last = null; checkScratch(); });
-  $('toPass').addEventListener('click', function () { go(4); });
+
+  // ---------- Indizi tra una prova e l'altra ----------
+  var clueThen = null;
+  function clueDone() { $('clueGo').hidden = false; buzz([20, 40, 20]); var r = $('clueGo').getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top, 40, ['#ffd27a', '#fff', '#7fd3ff'], 6); }
+  $('clueGo').addEventListener('click', function () { $('clueOv').classList.remove('on'); var t = clueThen; clueThen = null; setTimeout(function () { t && t(); }, 300); });
+  function showClue(kind, then) {
+    clueThen = then; $('clueGo').hidden = true;
+    var body = $('clueBody');
+    if (kind === 'fog') {
+      $('clueEb').textContent = 'Indizio n°1'; $('clueH').textContent = 'Il vetro si è appannato'; $('clueHow').textContent = 'Passaci sopra il dito per leggere cosa c\'è dietro.';
+      body.innerHTML = '<div class="fog"><div class="msg">Fa caldo…</div><canvas id="fogc"></canvas></div>';
+    } else if (kind === 'decode') {
+      $('clueEb').textContent = 'Indizio n°2'; $('clueH').textContent = 'Messaggio cifrato'; $('clueHow').textContent = 'Tieni premuto il pulsante finché non si decifra tutto. Se molli, si confonde di nuovo.';
+      body.innerHTML = '<div class="cipher" id="ciph"></div><button type="button" class="btn ghost hold" id="holdBtn"><i id="holdBar"></i>Tieni premuto 🔓</button>';
+    } else {
+      $('clueEb').textContent = 'Indizio n°3'; $('clueH').textContent = 'L\'ultima prova è chiusa a chiave'; $('clueHow').textContent = 'Gira le rotelle. La combinazione te l\'ho già data, nel quiz…';
+      body.innerHTML = '<div class="lock" id="lock"><div class="shackle"></div><div class="body">' + [0, 1, 2, 3].map(function (i) { return '<div class="wheel" data-i="' + i + '"><button type="button" data-d="1" aria-label="Su">▲</button><b>0</b><button type="button" data-d="-1" aria-label="Giù">▼</button></div>'; }).join('') + '</div></div><p class="lockhint" id="lockHint"></p>';
+    }
+    $('clueOv').classList.add('on');
+    requestAnimationFrame(function () { if (kind === 'fog') setupFog(); else if (kind === 'decode') setupDecode(); else setupLock(); });
+  }
+  function setupFog() {
+    var c = $('fogc'), x = c.getContext('2d'), r = c.getBoundingClientRect(), done = false, n = 0, lastP = null;
+    c.width = r.width * DPR; c.height = r.height * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    x.fillStyle = 'rgba(225,232,245,0.96)'; x.fillRect(0, 0, r.width, r.height);
+    for (var i = 0; i < 900; i++) { x.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.5 + ')'; x.beginPath(); x.arc(Math.random() * r.width, Math.random() * r.height, Math.random() * 2.2, 0, 6.283); x.fill(); }
+    x.fillStyle = 'rgba(90,96,120,0.7)'; x.font = '600 15px -apple-system, Inter, sans-serif'; x.textAlign = 'center'; x.fillText('passa il dito qui ☝️', r.width / 2, r.height / 2 + 5);
+    function wipe(e) {
+      var b = c.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+      x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 46;
+      x.beginPath(); if (lastP) x.moveTo(lastP.x, lastP.y); else x.moveTo(px - .1, py); x.lineTo(px, py); x.stroke(); lastP = { x: px, y: py };
+      if (++n % 10 === 0 && !done) {
+        var d = x.getImageData(0, 0, c.width, c.height).data, cl = 0, t = 0;
+        for (var k = 3; k < d.length; k += 4 * 20) { t++; if (d[k] < 40) cl++; }
+        if (cl / t > 0.45) { done = true; c.style.opacity = 0; clueDone(); }
+      }
+    }
+    c.addEventListener('pointerdown', function (e) { e.preventDefault(); c.setPointerCapture(e.pointerId); lastP = null; wipe(e); });
+    c.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'touch') wipe(e); });
+    c.addEventListener('pointerup', function () { lastP = null; });
+  }
+  function setupDecode() {
+    var target = "C'È IL MARE…", el = $('ciph'), btn = $('holdBtn'), bar = $('holdBar'), prog = 0, holding = false, done = false, GL = '#@$%&*?!<>/\\=+ΔΣΩ¥§';
+    function paint() {
+      var shown = Math.floor(prog * target.length), out = '';
+      for (var i = 0; i < target.length; i++) out += i < shown || target[i] === ' ' ? '<span class="ok">' + target[i] + '</span>' : GL[Math.floor(Math.random() * GL.length)];
+      el.innerHTML = out; bar.style.width = (prog * 100) + '%';
+    }
+    var iv = setInterval(function () {
+      if (done) return;
+      prog = Math.max(0, Math.min(1, prog + (holding ? 0.018 : -0.03)));
+      if (holding && Math.random() < 0.3) buzz(4);
+      paint();
+      if (prog >= 1) { done = true; clearInterval(iv); el.innerHTML = '<span class="ok">' + target + '</span>'; btn.hidden = true; clueDone(); }
+    }, 45);
+    paint();
+    btn.addEventListener('pointerdown', function (e) { e.preventDefault(); holding = true; });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, function () { holding = false; }); });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  function setupLock() {
+    var code = [0, 0, 0, 0], lock = $('lock'), tries = 0, done = false, tmr = 0;
+    function check() {
+      clearTimeout(tmr);
+      tmr = setTimeout(function () {
+        if (done) return;
+        if (code.join('') === '2007') {
+          done = true; lock.classList.add('open'); $('lockHint').textContent = 'Click! Si è aperto 🔓'; clueDone();
+        } else if (code.some(function (d) { return d; })) {
+          tries++; lock.classList.remove('bad'); void lock.offsetWidth; lock.classList.add('bad');
+          $('lockHint').textContent = tries < 3 ? 'Niente… pensa all\'ultima domanda del quiz.' : 'Aiutino: l\'anno di un telefono famoso. Comincia con 20…';
+        }
+      }, 900);
+    }
+    lock.querySelectorAll('.wheel').forEach(function (w) {
+      var i = +w.dataset.i, b = w.querySelector('b'), y0 = null;
+      function turn(d) { code[i] = (code[i] + d + 10) % 10; b.textContent = code[i]; b.animate([{ transform: 'translateY(' + (d > 0 ? 8 : -8) + 'px)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 180 }); buzz(6); check(); }
+      w.addEventListener('click', function (e) { var bt = e.target.closest('button'); if (bt) turn(+bt.dataset.d); });
+      w.addEventListener('pointerdown', function (e) { y0 = e.clientY; });
+      w.addEventListener('pointermove', function (e) { if (y0 == null) return; var dy = e.clientY - y0; if (Math.abs(dy) > 22) { turn(dy < 0 ? 1 : -1); y0 = e.clientY; } });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { w.addEventListener(ev, function () { y0 = null; }); });
+    });
+  }
+
+  // ---------- Pronti, partenza, via! Decollo tra le nuvole, poi la busta si apre ----------
+  var launched = false;
+  function at(ms, fn) { setTimeout(fn, ms); }
+  function puff(x, y) { parts.push({ x: x, y: y, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, g: 0, life: 70, age: 0, c: 'rgba(255,255,255,0.9)', r: 5 + Math.random() * 5, grow: 0.35, rot: 0, vr: 0, rect: false }); }
+  function flyJet(done) {
+    var jet = $('jet'), t0 = performance.now(), D = 2300;
+    jet.style.opacity = 1;
+    (function step(now) {
+      var t = Math.min(1, (now - t0) / D), e = t * t * (3 - 2 * t);
+      // curva: parte in basso a sinistra, sale e sparisce in alto a destra
+      var x = -0.15 * W + e * 1.35 * W, y = 0.95 * H - (e * 1.25 * H) + Math.sin(e * 3.14) * -0.08 * H;
+      var sc = 0.6 + e * 1.4, ang = -38 + Math.sin(e * 3.14) * -8;
+      jet.style.transform = 'translate(' + (x - 60) + 'px,' + (y - 60) + 'px) rotate(' + (ang + 45) + 'deg) scale(' + sc + ')';
+      for (var k = 0; k < 2; k++) puff(x - Math.cos(ang * Math.PI / 180) * 40 * sc, y - Math.sin(ang * Math.PI / 180) * 40 * sc);
+      if (t < 1) requestAnimationFrame(step); else { jet.style.opacity = 0; done && done(); }
+    })(t0);
+  }
+  function clouds() {
+    var L = $('launch');
+    for (var i = 0; i < 14; i++) {
+      var c = document.createElement('div'); c.className = 'cloud';
+      var sz = 160 + Math.random() * 260, a = Math.random() * 6.283, d = 380 + Math.random() * 400;
+      c.style.width = sz + 'px'; c.style.height = (sz * 0.6) + 'px';
+      c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      c.style.animationDelay = (Math.random() * 0.4) + 's';
+      L.appendChild(c); (function (el) { requestAnimationFrame(function () { el.classList.add('go'); }); setTimeout(function () { el.remove(); }, 2400); })(c);
+    }
+  }
+  function openEnvelope() {
+    var envs = document.querySelectorAll('.env'), pass = $('pass');
+    function envAdd(c) { envs.forEach(function (e) { e.classList.add(c); }); }
+    pass.getAnimations().forEach(function (an) { an.cancel(); });
+    envAdd('in'); buzz(20);
+    at(900, function () { envAdd('open'); buzz(15); });
+    at(1300, function () { pass.classList.add('show'); });
+    at(1500, function () {
+      pass.animate([{ transform: 'translateY(210px) scale(.6)' }, { transform: 'translateY(-10px) scale(.6)' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    });
+    at(2500, function () {
+      envAdd('gone');
+      pass.animate([{ transform: 'translateY(-10px) scale(.6)' }, { transform: 'translateY(0) scale(1.06)', offset: .7 }, { transform: 'translateY(0) scale(1)' }], { duration: 900, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'forwards' });
+    });
+    at(3500, function () {
+      $('stamp').classList.add('on');
+      at(160, function () {
+        document.body.classList.add('shake'); setTimeout(function () { document.body.classList.remove('shake'); }, 520);
+        var r = $('pass').getBoundingClientRect(); sparkle(r.right - 70, r.top + 140, 50, ['#e0607e', '#ffd27a', '#fff'], 7); confetti(); buzz([60, 40, 120]);
+      });
+    });
+    at(4400, function () { $('afterPass').classList.add('on'); });
+    at(6200, function () { var a = $('afterPass'), r = a.getBoundingClientRect(); if (r.bottom > innerHeight) a.scrollIntoView({ behavior: 'smooth', block: 'end' }); });
+  }
+  function launch() {
+    if (launched) return; launched = true;
+    var L = $('launch'); L.classList.add('on'); L.classList.remove('fade');
+    buzz(20);
+    ['cd1', 'cd2', 'cd3'].forEach(function (id, i) { at(i * 900, function () { var el = $(id); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); buzz(i === 2 ? [40, 30, 80] : 25); }); });
+    at(2500, function () {
+      document.body.classList.add('shake'); setTimeout(function () { document.body.classList.remove('shake'); }, 520);
+      flyJet(); at(500, clouds);
+      at(1300, function () { go(5); });
+    });
+    at(4200, function () { var f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); L.classList.add('fade'); });
+    at(5000, function () { L.classList.remove('on'); openEnvelope(); });
+  }
+  $('toPass').addEventListener('click', launch);
 
   // ---------- Di nuovo dall'inizio ----------
   $('again').addEventListener('click', function () {
-    ['scene', 'qi', 'cw', 'scratched'].forEach(function (k) { try { localStorage.removeItem('greta:' + k); } catch (e) {} });
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('greta:') === 0) localStorage.removeItem(k); }); } catch (e) {}
     location.reload();
   });
 
   resize(); if (!reduce) loop(); else drawSnow();
-  // Riprende da dove era rimasta
+  // Riprende da dove era rimasta: il quiz e i giochi si rifanno, ma si salta ciò che era già superato
   var saved = load('scene', 0);
-  if (saved > 0) { $('gift').classList.add('open'); go(saved); if (saved === 1) renderQ(); if (saved === 2 && solved.every(Boolean)) allSolved(); }
+  if (saved > 0 && saved < 5) { $('gift').classList.add('open'); go(saved); }
+  else if (saved === 5) { $('gift').classList.add('open'); go(5); document.querySelectorAll('.env').forEach(function (e) { e.style.display = 'none'; }); $('pass').style.transform = 'none'; $('pass').classList.add('show'); $('stamp').classList.add('on'); $('afterPass').classList.add('on'); }
 })();
 </script>
 </body>
