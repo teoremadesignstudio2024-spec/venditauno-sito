@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050a1a">
+<meta name="robots" content="noindex, nofollow">
+<title>Per Greta 🎁</title>
+<meta name="description" content="Un regalo di Natale. Aprilo solo tu.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Per Greta 🎁">
+<meta property="og:description" content="Un regalo di Natale nascosto qui dentro. Aprilo solo tu.">
+<meta property="og:url" content="https://venditauno.it/regalonatale">
+<meta property="og:image" content="https://venditauno.it/assets/img/og-regalo.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  --serif: "Instrument Serif", "New York", Georgia, serif;
+  --white: #f5f7ff;
+  --white-2: rgba(245,247,255,0.74);
+  --white-3: rgba(245,247,255,0.5);
+  --gold: #ffd27a;
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+}
+html, body { height: 100%; }
+body { font-family: var(--sans); color: var(--white); background: #050a1a; -webkit-font-smoothing: antialiased; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* Cielo: dall'inverno al tramonto in Algarve, a ogni prova un po' più caldo */
+.sky { position: fixed; inset: 0; z-index: 0; }
+.sky i { position: absolute; inset: 0; opacity: 0; transition: opacity 2.4s var(--ease); }
+.sky .s0 { opacity: 1; background: radial-gradient(120% 80% at 50% 0%, #16264d 0%, #0a1430 45%, #050a1a 100%); }
+.sky .s1 { background: radial-gradient(120% 80% at 50% 0%, #26285a 0%, #141a3e 50%, #070b1e 100%); }
+.sky .s2 { background: radial-gradient(120% 80% at 50% 0%, #4a2c6b 0%, #23214f 50%, #0b0f28 100%); }
+.sky .s3 { background: radial-gradient(120% 90% at 50% 10%, #ff9a6b 0%, #c2557a 38%, #3d2a6b 70%, #141a3e 100%); }
+.sky .s4 { background: linear-gradient(180deg, #ffb36b 0%, #ff8a65 26%, #e0607e 50%, #6b4a9e 78%, #1b3a6b 100%); }
+body[data-sky="1"] .sky .s1, body[data-sky="2"] .sky .s2, body[data-sky="3"] .sky .s3, body[data-sky="4"] .sky .s4 { opacity: 1; }
+.sun { position: fixed; left: 50%; bottom: 18vh; width: 46vmin; height: 46vmin; margin-left: -23vmin; border-radius: 50%; z-index: 0; opacity: 0; transform: translateY(30vh) scale(.8);
+  background: radial-gradient(closest-side, #fff4d6 0%, #ffd27a 45%, rgba(255,160,90,0.6) 70%, rgba(255,140,90,0) 100%); transition: opacity 2.4s var(--ease), transform 3s var(--ease); filter: blur(1px); }
+body[data-sky="3"] .sun { opacity: .55; transform: translateY(14vh) scale(.9); }
+body[data-sky="4"] .sun { opacity: 1; transform: translateY(0) scale(1); }
+.sea { position: fixed; left: 0; right: 0; bottom: 0; height: 22vh; z-index: 0; opacity: 0; transform: translateY(100%); transition: opacity 2s var(--ease), transform 2.6s var(--ease); }
+.sea svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; animation: waves 14s linear infinite; }
+.sea svg + svg { animation-duration: 22s; animation-direction: reverse; opacity: .6; }
+@keyframes waves { to { transform: translateX(-50%); } }
+body[data-sky="4"] .sea { opacity: 1; transform: none; }
+#snow, #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#fx { z-index: 5; }
+
+/* Struttura */
+.app { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.top { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px 20px 0; min-height: 44px; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.22); transition: width .5s var(--ease), background .5s var(--ease); }
+.dots i.on { width: 22px; background: var(--white); }
+.dots i.done { background: var(--gold); }
+.stage { position: relative; flex: 1; }
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 22px 28px;
+  opacity: 0; visibility: hidden; transform: translateY(28px) scale(.98); filter: blur(8px); transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease), visibility 0s .9s; overflow-y: auto; }
+.scene.on { opacity: 1; visibility: visible; transform: none; filter: none; transition: opacity .9s var(--ease) .15s, transform .9s var(--ease) .15s, filter .9s var(--ease) .15s, visibility 0s; }
+.scene.out { transform: translateY(-28px) scale(.98); }
+.inner { width: 100%; max-width: 520px; margin: auto; }
+
+.eyebrow { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--white-3); }
+h1 { font-size: clamp(2.4rem, 9vw, 4.2rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; margin-top: 14px; }
+h2 { font-size: clamp(1.7rem, 6.4vw, 2.6rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1.08; }
+em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: var(--gold); }
+.sub { margin-top: 16px; font-size: clamp(1.02rem, 3.6vw, 1.18rem); color: var(--white-2); line-height: 1.5; }
+.tiny { font-size: 0.82rem; color: var(--white-3); margin-top: 14px; }
+
+.glass { position: relative; border-radius: 28px; background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05)); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 0 0 1px rgba(255,255,255,0.1), 0 20px 50px -20px rgba(0,0,0,0.5); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; cursor: pointer; padding: 17px 34px; border-radius: 999px; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em;
+  color: #0b1230; background: var(--white); box-shadow: 0 12px 30px -10px rgba(255,255,255,0.45); transition: transform .3s var(--spring), box-shadow .3s; }
+.btn:active { transform: scale(.96); }
+.btn.gold { background: linear-gradient(180deg, #ffe3a3, #ffc35a); box-shadow: 0 12px 34px -10px rgba(255,195,90,0.7); }
+.btn.ghost { background: rgba(255,255,255,0.12); color: var(--white); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2); }
+.mt { margin-top: 30px; }
+
+/* Il pacco regalo */
+.gift { position: relative; width: 170px; height: 170px; margin: 34px auto 0; cursor: pointer; animation: float 3.6s ease-in-out infinite; }
+.gift .box { position: absolute; left: 15px; right: 15px; bottom: 0; height: 110px; border-radius: 14px; background: linear-gradient(160deg, #e5484d, #a51d2d); box-shadow: inset 0 -12px 24px rgba(0,0,0,0.25), 0 24px 40px -14px rgba(0,0,0,0.6); }
+.gift .lid { position: absolute; left: 4px; right: 4px; top: 36px; height: 36px; border-radius: 10px; background: linear-gradient(160deg, #ff6369, #c1272d); box-shadow: 0 6px 14px rgba(0,0,0,0.25); transform-origin: 20% 100%; transition: transform .8s var(--spring); }
+.gift .rib-v { position: absolute; left: 50%; width: 24px; margin-left: -12px; top: 36px; bottom: 0; background: linear-gradient(90deg, #ffd27a, #fff0c4 50%, #e8b04f); border-radius: 3px; }
+.gift .bow { position: absolute; left: 50%; top: 4px; width: 80px; height: 40px; margin-left: -40px; transition: transform .8s var(--spring); }
+.gift .bow::before, .gift .bow::after { content: ""; position: absolute; top: 4px; width: 38px; height: 30px; border: 9px solid #ffd27a; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+.gift .bow::before { left: 0; transform: rotate(-18deg); }
+.gift .bow::after { right: 0; transform: rotate(18deg); }
+.gift.shake { animation: shake .5s ease-in-out 2; }
+.gift.open .lid { transform: translate(-10px, -60px) rotate(-28deg); }
+.gift.open .bow { transform: translate(-14px, -80px) rotate(-30deg); }
+.gift .glow { position: absolute; left: 50%; top: 40px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 0 0 rgba(255,230,160,0.9); opacity: 0; }
+.gift.open .glow { opacity: 1; animation: burst 1.2s var(--ease) forwards; }
+@keyframes burst { to { box-shadow: 0 0 120px 80px rgba(255,230,160,0); } }
+@keyframes float { 50% { transform: translateY(-10px) rotate(-1.5deg); } }
+@keyframes shake { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+
+/* Quiz */
+.qcard { padding: 26px 20px 20px; text-align: left; }
+.qnum { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--white-3); }
+.qtext { font-size: clamp(1.25rem, 4.8vw, 1.55rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.25; margin-top: 10px; }
+.opts { display: grid; gap: 10px; margin-top: 20px; }
+.opt { border: 0; cursor: pointer; text-align: left; padding: 16px 18px; border-radius: 18px; font-size: 1.02rem; font-weight: 500; background: rgba(255,255,255,0.09); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+  transition: transform .25s var(--spring), background .3s, box-shadow .3s; display: flex; align-items: center; gap: 12px; }
+.opt b { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; background: rgba(255,255,255,0.14); }
+.opt:active { transform: scale(.98); }
+.opt.ok { background: rgba(80,220,140,0.28); box-shadow: inset 0 0 0 1.5px rgba(120,240,170,0.8); }
+.opt.no { background: rgba(255,90,100,0.22); box-shadow: inset 0 0 0 1.5px rgba(255,120,130,0.7); animation: nope .45s; }
+@keyframes nope { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.qmsg { min-height: 1.5em; margin-top: 14px; font-size: 0.98rem; color: var(--white-2); text-align: center; transition: opacity .3s; }
+.qfade { animation: qin .6s var(--ease); }
+@keyframes qin { from { opacity: 0; transform: translateX(30px); } }
+
+/* Cruciverba */
+.cw-clue { padding: 16px 18px; border-radius: 20px; font-size: 1.04rem; font-weight: 500; line-height: 1.35; min-height: 74px; display: flex; align-items: center; gap: 12px; text-align: left; margin-top: 18px; }
+.cw-clue b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 0.88rem; background: var(--gold); color: #3a2400; }
+.cw { --c: min(7.9vw, 40px); display: grid; grid-template-columns: calc(var(--c) * .6) repeat(10, var(--c)); gap: 4px; justify-content: center; margin-top: 18px; }
+.cw .cell { width: var(--c); height: var(--c); border-radius: 9px; border: 0; text-align: center; font: 700 calc(var(--c) * .5) var(--sans); text-transform: uppercase; color: var(--white); caret-color: transparent;
+  background: rgba(255,255,255,0.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); outline: none; transition: background .3s, box-shadow .3s, transform .3s var(--spring); padding: 0; -webkit-appearance: none; appearance: none; }
+.cw .cell.key { background: rgba(255,210,122,0.2); box-shadow: inset 0 0 0 1.5px rgba(255,210,122,0.75); }
+.cw .cell.act { background: rgba(255,255,255,0.2); }
+.cw .cell:focus { box-shadow: inset 0 0 0 2px var(--white); transform: scale(1.06); }
+.cw .cell.solved { background: rgba(80,220,140,0.25); box-shadow: inset 0 0 0 1px rgba(120,240,170,0.6); }
+.cw .cell.key.solved { background: linear-gradient(180deg, #ffe3a3, #ffc35a); color: #3a2400; box-shadow: 0 0 18px rgba(255,200,100,0.6); }
+.cw .num { font-size: 0.7rem; font-weight: 700; color: var(--white-3); display: grid; place-items: center; }
+.cw-tools { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.cw-tools .btn { padding: 11px 18px; font-size: 0.92rem; }
+.wordreveal { display: flex; justify-content: center; gap: 6px; margin-top: 22px; }
+.wordreveal span { display: grid; place-items: center; width: min(11vw, 52px); height: min(13vw, 62px); border-radius: 12px; font-size: min(7vw, 2rem); font-weight: 800; color: #3a2400;
+  background: linear-gradient(180deg, #ffe9b8, #ffc35a); box-shadow: 0 10px 30px -8px rgba(255,190,90,0.8); opacity: 0; transform: translateY(20px) rotateX(80deg); }
+.wordreveal.go span { animation: flip .8s var(--spring) forwards; }
+@keyframes flip { to { opacity: 1; transform: none; } }
+
+/* Gratta e vinci */
+.scratch { position: relative; width: min(100%, 420px); aspect-ratio: 1.55; margin: 26px auto 0; border-radius: 26px; overflow: hidden; }
+.prize { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; background: linear-gradient(150deg, #fff5e0, #ffd9a0 60%, #ffb27a); color: #4a2a00; }
+.prize .p1 { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: .7; }
+.prize .p2 { font-size: clamp(1.6rem, 7vw, 2.3rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; margin-top: 8px; }
+.prize .p3 { font-family: var(--serif); font-style: italic; font-size: clamp(1.3rem, 5.4vw, 1.7rem); margin-top: 6px; }
+.prize .p4 { font-size: 0.9rem; font-weight: 600; margin-top: 10px; opacity: .8; }
+#scr { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .8s var(--ease); }
+
+/* Carta d'imbarco */
+.pass { width: min(100%, 380px); margin: 22px auto 0; border-radius: 26px; overflow: hidden; text-align: left; color: #1b1b2e; background: #fffaf2; box-shadow: 0 30px 60px -20px rgba(40,10,40,0.6); transform: translateY(40px) rotateX(18deg); opacity: 0; transition: transform 1.2s var(--spring), opacity .8s var(--ease); }
+.pass.in { transform: none; opacity: 1; }
+.pass .ph { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: linear-gradient(120deg, #ff8a65, #e0607e 60%, #6b4a9e); color: #fff; }
+.pass .ph b { font-weight: 700; letter-spacing: -0.01em; }
+.pass .ph span { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: .9; }
+.pass .route { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 8px; }
+.pass .code { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.pass .city { font-size: 0.78rem; font-weight: 600; color: #6a6a80; margin-top: 4px; }
+.pass .plane { flex: 1; position: relative; height: 2px; margin: 0 14px; background: repeating-linear-gradient(90deg, #c9c3d6 0 6px, transparent 6px 12px); }
+.pass .plane::after { content: "✈"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); font-size: 1.3rem; color: #e0607e; background: #fffaf2; padding: 0 6px; }
+.pass .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 10px; padding: 12px 20px 18px; }
+.pass .grid div span { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #8a86a0; }
+.pass .grid div b { display: block; font-size: 1rem; font-weight: 700; margin-top: 3px; }
+.pass .tear { position: relative; height: 0; border-top: 2px dashed #e2dcef; margin: 0 16px; }
+.pass .tear::before, .pass .tear::after { content: ""; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: #c2557a; }
+.pass .tear::before { left: -29px; } .pass .tear::after { right: -29px; }
+.pass .foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px 20px; }
+.pass .foot p { font-family: var(--serif); font-style: italic; font-size: 1.2rem; line-height: 1.25; color: #3a2a4a; }
+.pass .bars { flex: none; width: 92px; height: 46px; background: repeating-linear-gradient(90deg, #1b1b2e 0 2px, transparent 2px 4px, #1b1b2e 4px 7px, transparent 7px 9px, #1b1b2e 9px 10px, transparent 10px 13px); border-radius: 4px; }
+.letter { margin-top: 24px; font-size: clamp(1.05rem, 3.8vw, 1.2rem); line-height: 1.6; color: rgba(255,255,255,0.92); text-shadow: 0 1px 12px rgba(80,20,60,0.35); }
+.letter .sig { display: block; font-family: var(--serif); font-style: italic; font-size: 1.6rem; margin-top: 10px; color: #fff; }
+.heart { display: inline-block; animation: beat 1.4s ease-in-out infinite; }
+@keyframes beat { 15%, 45% { transform: scale(1.25); } 30% { transform: scale(1); } }
+
+.hint-tap { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; font-size: 0.8rem; color: var(--white-3); pointer-events: none; transition: opacity 1s; white-space: nowrap; }
+
+@media (min-height: 760px) { .gift { width: 200px; height: 200px; } }
+@media (prefers-reduced-motion: reduce) { .gift, .sea svg { animation: none; } }
+</style>
+</head>
+<body data-sky="0">
+<div class="sky" aria-hidden="true"><i class="s0"></i><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></div>
+<div class="sun" aria-hidden="true"></div>
+<div class="sea" aria-hidden="true">
+  <svg viewBox="0 0 1440 200" preserveAspectRatio="none"><path fill="#1b5f8f" d="M0 80 C 120 50 240 50 360 80 S 600 110 720 80 S 960 50 1080 80 S 1320 110 1440 80 L1440 200 L0 200Z M1440 80 C 1560 50 1680 50 1800 80 S 2040 110 2160 80 S 2400 50 2520 80 S 2760 110 2880 80 L2880 200 L1440 200Z"/></svg>
+  <svg viewBox="0 0 1440 200" preserveAspectRatio="none"><path fill="#2f86b8" d="M0 110 C 160 90 320 90 480 110 S 800 130 960 110 S 1280 90 1440 110 L1440 200 L0 200Z M1440 110 C 1600 90 1760 90 1920 110 S 2240 130 2400 110 S 2720 90 2880 110 L2880 200 L1440 200Z"/></svg>
+</div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div class="app">
+  <div class="top"><div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <main class="stage">
+
+    <!-- 0 · Apertura -->
+    <section class="scene on" data-scene="0">
+      <div class="inner">
+        <div class="eyebrow">Buon Natale, Greta</div>
+        <h1>Il tuo regalo è <em>nascosto qui dentro.</em></h1>
+        <p class="sub">Per trovarlo dovrai superare qualche prova. Niente paura: le risposte le conosci già.</p>
+        <div class="gift" id="gift" role="button" tabindex="0" aria-label="Apri il pacco">
+          <div class="box"></div><div class="rib-v"></div><div class="lid"></div><div class="bow"></div><div class="glow"></div>
+        </div>
+        <button type="button" class="btn mt" id="start">Apri il pacco</button>
+      </div>
+    </section>
+
+    <!-- 1 · Quiz -->
+    <section class="scene" data-scene="1">
+      <div class="inner">
+        <div class="eyebrow">Prova 1 di 3</div>
+        <h2>Un piccolo <em>quiz</em></h2>
+        <div class="qcard glass mt" id="qcard"></div>
+        <p class="qmsg" id="qmsg"></p>
+      </div>
+    </section>
+
+    <!-- 2 · Cruciverba -->
+    <section class="scene" data-scene="2">
+      <div class="inner">
+        <div class="eyebrow">Prova 2 di 3</div>
+        <h2>Il cruciverba <em>segreto</em></h2>
+        <p class="sub" style="margin-top:8px;font-size:0.98rem">Le caselle dorate, lette dall'alto in basso, ti diranno dove andiamo.</p>
+        <div class="cw-clue glass" id="clue"><b>1</b><span></span></div>
+        <div class="cw" id="cw"></div>
+        <div class="cw-tools"><button type="button" class="btn ghost" id="cwHint">Aiutino 💡</button></div>
+        <div class="wordreveal" id="word" hidden></div>
+        <div id="cwNext" hidden><button type="button" class="btn gold mt" id="toScratch">Ma dov'è? ✨</button></div>
+      </div>
+    </section>
+
+    <!-- 3 · Gratta e vinci -->
+    <section class="scene" data-scene="3">
+      <div class="inner">
+        <div class="eyebrow">Prova 3 di 3</div>
+        <h2>Algarve, <em>Portogallo.</em></h2>
+        <p class="sub" style="margin-top:10px">Scogliere dorate, grotte sul mare, tramonti che non finiscono più. Ma cosa ci andiamo a fare? <b style="color:#fff">Gratta qui sotto con il dito.</b></p>
+        <div class="scratch">
+          <div class="prize">
+            <div class="p1">Il tuo regalo di Natale</div>
+            <div class="p2">Volo + Hotel<br>in Algarve</div>
+            <div class="p3">quest'estate, io e te</div>
+            <div class="p4">☀️ 🌊 ✈️</div>
+          </div>
+          <canvas id="scr" aria-label="Gratta per scoprire il regalo"></canvas>
+        </div>
+        <div id="scrNext" style="visibility:hidden"><button type="button" class="btn gold mt" id="toPass">Il tuo biglietto ✈️</button></div>
+      </div>
+    </section>
+
+    <!-- 4 · Carta d'imbarco -->
+    <section class="scene" data-scene="4">
+      <div class="inner">
+        <div class="eyebrow" style="color:rgba(255,255,255,0.8)">Si parte</div>
+        <h2>Buon Natale, <em style="color:#fff">amore mio.</em></h2>
+        <div class="pass" id="pass">
+          <div class="ph"><b>Love Airlines</b><span>Carta d'imbarco</span></div>
+          <div class="route">
+            <div><div class="code">❄︎</div><div class="city">L'inverno</div></div>
+            <div class="plane"></div>
+            <div style="text-align:right"><div class="code">FAO</div><div class="city">Faro, Algarve</div></div>
+          </div>
+          <div class="grid">
+            <div><span>Passeggera</span><b>Greta</b></div>
+            <div><span>Partenza</span><b>Estate 2027</b></div>
+            <div><span>Classe</span><b>Amore</b></div>
+            <div><span>Posto</span><b>Vicino a me</b></div>
+            <div><span>Hotel</span><b>Incluso</b></div>
+            <div><span>Bagaglio</span><b>Costume</b></div>
+          </div>
+          <div class="tear"></div>
+          <div class="foot"><p>Valido per un'estate<br>insieme a me.</p><div class="bars" aria-hidden="true"></div></div>
+        </div>
+        <p class="letter">Quest'estate ti porto in Algarve: volo, hotel, mare, sole e noi due.<br>Grazie di essere tu. Ti amo <span class="heart">❤️</span><span class="sig">Samuele</span></p>
+        <button type="button" class="btn ghost mt" id="again">Rivivi dall'inizio</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+<div class="hint-tap" id="hintTap">Tocca e trascina: la neve si sposta ❄︎</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function save(k, v) { try { localStorage.setItem('greta:' + k, JSON.stringify(v)); } catch (e) {} }
+  function load(k, d) { try { var v = localStorage.getItem('greta:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+
+  // ---------- Neve: si sposta col dito, alla fine diventa luce d'estate ----------
+  var sc = $('snow'), sx = sc.getContext('2d'), W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+  var flakes = [], pointer = { x: -999, y: -999, vx: 0, down: false, t: 0 }, wind = 0, summer = 0, summerTarget = 0;
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    [sc, $('fx')].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); });
+    var n = Math.round(Math.min(220, (W * H) / 6500));
+    while (flakes.length < n) flakes.push(newFlake(true));
+    flakes.length = n;
+    if (window.scratchResize) window.scratchResize();
+  }
+  function newFlake(anywhere) {
+    var z = Math.random();
+    return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, z: z, r: 0.8 + z * 2.8, vy: 0.3 + z * 1.1, sway: Math.random() * 6.28, sw: 0.4 + Math.random() * 1.2, vx: 0 };
+  }
+  function drawSnow() {
+    summer += (summerTarget - summer) * 0.02;
+    wind *= 0.96;
+    sx.clearRect(0, 0, W, H);
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      f.sway += 0.01 + f.z * 0.01;
+      var dx = f.x - pointer.x, dy = f.y - pointer.y, d2 = dx * dx + dy * dy, R = pointer.down ? 150 : 100;
+      if (d2 < R * R) { var d = Math.sqrt(d2) || 1, k = (1 - d / R) * (pointer.down ? 3.2 : 1.6); f.vx += dx / d * k; f.y += dy / d * k * 0.6; }
+      f.vx *= 0.94;
+      // inverno: scende; estate: sale piano come luce
+      var fall = f.vy * (1 - summer) - (0.25 + f.z * 0.5) * summer;
+      f.y += fall;
+      f.x += Math.sin(f.sway) * f.sw * 0.5 + f.vx + wind * (0.5 + f.z);
+      if (f.y > H + 12) { f.y = -10; f.x = Math.random() * W; }
+      if (f.y < -14) { f.y = H + 10; f.x = Math.random() * W; }
+      if (f.x > W + 12) f.x = -10; if (f.x < -12) f.x = W + 10;
+      var a = 0.35 + f.z * 0.6;
+      var rr = Math.round(255), gg = Math.round(255 - summer * 45), bb = Math.round(255 - summer * 140);
+      sx.beginPath(); sx.arc(f.x, f.y, f.r * (1 - summer * 0.3), 0, 6.283);
+      sx.fillStyle = 'rgba(' + rr + ',' + gg + ',' + bb + ',' + (a * (1 - summer * 0.2)) + ')';
+      sx.fill();
+    }
+  }
+  function onMove(x, y) { var nx = x; pointer.vx = nx - pointer.x; if (pointer.x > -900) wind += Math.max(-1, Math.min(1, pointer.vx * 0.02)); pointer.x = nx; pointer.y = y; }
+  addEventListener('pointermove', function (e) { onMove(e.clientX, e.clientY); hideHint(); }, { passive: true });
+  addEventListener('pointerdown', function (e) { pointer.down = true; onMove(e.clientX, e.clientY); }, { passive: true });
+  addEventListener('pointerup', function () { pointer.down = false; setTimeout(function () { if (!pointer.down) { pointer.x = -999; pointer.y = -999; } }, 300); }, { passive: true });
+  addEventListener('resize', resize);
+  var hintDone = false;
+  function hideHint() { if (hintDone) return; hintDone = true; setTimeout(function () { $('hintTap').style.opacity = 0; }, 1500); }
+
+  // ---------- Effetti: scintille e coriandoli ----------
+  var fc = $('fx'), fx = fc.getContext('2d'), parts = [];
+  function sparkle(x, y, n, colors, speed) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.283, s = (speed || 6) * (0.4 + Math.random());
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, g: 0.18, life: 60 + Math.random() * 50, age: 0, c: colors[i % colors.length], r: 2 + Math.random() * 3, rot: Math.random() * 6, vr: (Math.random() - .5) * .4, rect: Math.random() > .5 });
+    }
+  }
+  function confetti() {
+    var cols = ['#ffd27a', '#ff8a65', '#e0607e', '#7fd3ff', '#ffffff', '#ffb3c7'];
+    for (var i = 0; i < 160; i++) parts.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, g: 0.04, life: 400, age: 0, c: cols[i % cols.length], r: 3 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, rect: true });
+  }
+  function drawFx() {
+    fx.clearRect(0, 0, W, H);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i]; p.age++; p.vy += p.g; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      var a = Math.max(0, 1 - p.age / p.life);
+      if (a <= 0 || p.y > H + 40) { parts.splice(i, 1); continue; }
+      fx.save(); fx.globalAlpha = a; fx.translate(p.x, p.y); fx.rotate(p.rot); fx.fillStyle = p.c;
+      if (p.rect) fx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); else { fx.beginPath(); fx.arc(0, 0, p.r, 0, 6.283); fx.fill(); }
+      fx.restore();
+    }
+  }
+  function loop() { drawSnow(); drawFx(); requestAnimationFrame(loop); }
+
+  // ---------- Scene ----------
+  var scene = 0;
+  function go(n) {
+    var cur = document.querySelector('.scene.on');
+    if (cur) { cur.classList.add('out'); cur.classList.remove('on'); setTimeout(function () { cur.classList.remove('out'); }, 900); }
+    var next = document.querySelector('[data-scene="' + n + '"]');
+    next.classList.add('on'); next.scrollTop = 0;
+    scene = n; save('scene', n);
+    document.body.dataset.sky = String(n);
+    summerTarget = n >= 4 ? 1 : n === 3 ? 0.45 : 0;
+    var dots = document.querySelectorAll('#dots i');
+    dots.forEach(function (d, i) { d.className = i < n ? 'done' : i === n ? 'on' : ''; });
+    if (n === 2) setTimeout(focusRow, 950);
+    if (n === 3) setTimeout(function () { window.scratchResize && window.scratchResize(); }, 50);
+    if (n === 4) setTimeout(function () { $('pass').classList.add('in'); confetti(); buzz([40, 60, 40, 60, 120]); }, 700);
+  }
+
+  // Apertura: il pacco si apre
+  function openGift() {
+    var g = $('gift'); if (g.classList.contains('open')) return;
+    g.classList.add('shake'); buzz(30);
+    setTimeout(function () {
+      g.classList.remove('shake'); g.classList.add('open'); buzz([20, 40, 60]);
+      var r = g.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + 40, 70, ['#ffd27a', '#fff3d1', '#ffffff', '#ff8a8f'], 7);
+      setTimeout(function () { go(1); renderQ(); }, 1300);
+    }, 1000);
+  }
+  $('gift').addEventListener('click', openGift);
+  $('gift').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGift(); } });
+  $('start').addEventListener('click', openGift);
+
+  // ---------- Quiz ----------
+  var Q = [
+    { q: 'Partiamo facili. Chi ti ama più di tutti al mondo?', o: ['Samuele', 'Sempre Samuele', 'Ovviamente Samuele', 'Samuele, chi se no?'], a: -1, ok: 'Esatto. Qualsiasi risposta era giusta 😌' },
+    { q: 'Primo indizio: in quale Paese si mangiano i pastéis de nata appena sfornati?', o: ['Spagna', 'Portogallo', 'Grecia', 'Francia'], a: 1, ok: 'Sì! Segnati questo indizio 🥐', no: 'Fuochino… pensa al mare dell\'Atlantico.' },
+    { q: 'Secondo indizio: quale grotta sul mare ha un buco nel soffitto da cui entra il sole?', o: ['Grotte di Frasassi', 'Grotta di Benagil', 'Grotta Gigante', 'Grotta del Cane'], a: 1, ok: 'Proprio lei. Ci entreremo insieme 🌊', no: 'No… è una grotta che si raggiunge in barca.' },
+    { q: 'Cosa dovrai mettere in valigia per questo regalo?', o: ['Un piumino', 'Gli sci', 'Un costume', 'La sciarpa di lana'], a: 2, ok: 'Sì, anche se fuori nevica ☀️', no: 'Fa freddo adesso, ma pensa più avanti…' },
+    { q: 'Ultima: in che stagione si parte?', o: ['Primavera', 'Estate', 'Autunno', 'Inverno'], a: 1, ok: 'Estate! Hai superato la prima prova 🎉', no: 'Pensa al caldo, al sole, alle giornate lunghe.' }
+  ];
+  var qi = load('qi', 0), qLock = false;
+  function renderQ() {
+    if (qi >= Q.length) { go(2); return; }
+    var q = Q[qi];
+    $('qcard').innerHTML = '<div class="qfade"><div class="qnum">Domanda ' + (qi + 1) + ' di ' + Q.length + '</div><div class="qtext">' + q.q + '</div><div class="opts">' +
+      q.o.map(function (t, i) { return '<button type="button" class="opt" data-i="' + i + '"><b>' + 'ABCD'[i] + '</b><span>' + t + '</span></button>'; }).join('') + '</div></div>';
+    $('qmsg').textContent = ''; qLock = false;
+  }
+  $('qcard').addEventListener('click', function (e) {
+    var b = e.target.closest('.opt'); if (!b || qLock) return;
+    var q = Q[qi], i = +b.dataset.i;
+    if (q.a === -1 || i === q.a) {
+      qLock = true; b.classList.add('ok'); $('qmsg').textContent = q.ok; buzz(25);
+      var r = b.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 30, ['#7df0b0', '#ffffff', '#ffd27a'], 5);
+      setTimeout(function () { qi++; save('qi', qi); renderQ(); }, 1400);
+    } else {
+      b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('qmsg').textContent = q.no + ' Riprova, amore 😘'; buzz([20, 40, 20]);
+    }
+  });
+
+  // ---------- Cruciverba: le caselle dorate formano ALGARVE ----------
+  var KEY = 3, COLS = 10;
+  var WORDS = [
+    { w: 'MARE', k: 1, c: 'Ci faremo il bagno ogni giorno, al caldo.' },
+    { w: 'SOLE', k: 2, c: 'Ci scalderà dalla mattina alla sera.' },
+    { w: 'VIAGGIO', k: 3, c: 'Quello che faremo insieme quest\'estate.' },
+    { w: 'VALIGIA', k: 1, c: 'Inizia pure a prepararla (con calma).' },
+    { w: 'TRAMONTO', k: 1, c: 'Lo guarderemo insieme dalle scogliere.' },
+    { w: 'VOLO', k: 0, c: 'Ci porta lì, sopra le nuvole.' },
+    { w: 'HOTEL', k: 3, c: 'Dove dormiremo, con vista sul mare.' }
+  ];
+  var cw = $('cw'), cells = [], row = 0, solved = load('cw', WORDS.map(function () { return false; }));
+  WORDS.forEach(function (o, r) {
+    var off = KEY - o.k; cells[r] = [];
+    var num = document.createElement('div'); num.className = 'num'; num.textContent = r + 1; num.style.gridRow = r + 1; num.style.gridColumn = off + 1; cw.appendChild(num);
+    for (var j = 0; j < o.w.length; j++) {
+      var inp = document.createElement('input');
+      inp.className = 'cell' + (j === o.k ? ' key' : ''); inp.maxLength = 1; inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false;
+      inp.setAttribute('autocapitalize', 'characters'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('aria-label', 'Riga ' + (r + 1) + ' lettera ' + (j + 1));
+      inp.style.gridRow = r + 1; inp.style.gridColumn = off + j + 2; inp.dataset.r = r; inp.dataset.j = j;
+      if (solved[r]) { inp.value = o.w[j]; inp.classList.add('solved'); inp.readOnly = true; }
+      cw.appendChild(inp); cells[r].push(inp);
+    }
+  });
+  function setRow(r) {
+    row = r; cells.forEach(function (rc, i) { rc.forEach(function (c) { c.classList.toggle('act', i === r && !solved[i]); }); });
+    $('clue').innerHTML = '<b>' + (r + 1) + '</b><span>' + WORDS[r].c + ' <span style="opacity:.55">(' + WORDS[r].w.length + ' lettere)</span></span>';
+  }
+  function focusRow() {
+    var r = solved.indexOf(false); if (r < 0) return;
+    setRow(r); var c = cells[r].find(function (x) { return !x.value; }) || cells[r][0]; try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); }
+  }
+  function checkRow(r) {
+    var v = cells[r].map(function (c) { return c.value.toUpperCase(); }).join('');
+    if (v === WORDS[r].w) {
+      solved[r] = true; save('cw', solved);
+      cells[r].forEach(function (c, i) { setTimeout(function () { c.classList.add('solved'); c.readOnly = true; }, i * 60); });
+      buzz(30);
+      var rc = cells[r][WORDS[r].k].getBoundingClientRect(); sparkle(rc.left + rc.width / 2, rc.top + rc.height / 2, 24, ['#ffd27a', '#fff', '#7df0b0'], 4);
+      if (solved.every(Boolean)) setTimeout(allSolved, 700); else setTimeout(focusRow, 500);
+    } else if (v.length === WORDS[r].w.length && cells[r].every(function (c) { return c.value; })) {
+      cells[r].forEach(function (c) { c.classList.remove('no'); c.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 300 }); });
+    }
+  }
+  cw.addEventListener('focusin', function (e) { var c = e.target.closest('.cell'); if (c) { var r = +c.dataset.r; if (!solved[r]) setRow(r); } });
+  cw.addEventListener('input', function (e) {
+    var c = e.target; if (!c.classList.contains('cell')) return;
+    c.value = (c.value || '').replace(/[^a-zA-ZàèéìòùÀÈÉÌÒÙ]/g, '').slice(-1).toUpperCase();
+    var r = +c.dataset.r, j = +c.dataset.j;
+    if (c.value && cells[r][j + 1]) cells[r][j + 1].focus();
+    checkRow(r);
+  });
+  cw.addEventListener('keydown', function (e) {
+    var c = e.target; if (!c.classList.contains('cell')) return;
+    var r = +c.dataset.r, j = +c.dataset.j;
+    if (e.key === 'Backspace' && !c.value && cells[r][j - 1]) { e.preventDefault(); var p = cells[r][j - 1]; if (!p.readOnly) p.value = ''; p.focus(); }
+    else if (e.key === 'ArrowRight' && cells[r][j + 1]) cells[r][j + 1].focus();
+    else if (e.key === 'ArrowLeft' && cells[r][j - 1]) cells[r][j - 1].focus();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { var nr = r + (e.key === 'ArrowDown' ? 1 : -1); if (cells[nr]) { e.preventDefault(); (cells[nr][Math.min(j, cells[nr].length - 1)]).focus(); } }
+  });
+  $('cwHint').addEventListener('click', function () {
+    var r = solved[row] ? solved.indexOf(false) : row; if (r < 0) return;
+    var j = cells[r].findIndex(function (c, i) { return c.value.toUpperCase() !== WORDS[r].w[i]; }); if (j < 0) return;
+    cells[r][j].value = WORDS[r].w[j]; cells[r][j].animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
+    checkRow(r); if (!solved[r]) { var n = cells[r][j + 1]; if (n) n.focus(); }
+  });
+  function allSolved() {
+    $('clue').innerHTML = '<b>★</b><span>Bravissima! Leggi le caselle dorate…</span>';
+    try { document.activeElement.blur(); } catch (e) {}
+    $('cwHint').hidden = true;
+    var w = $('word'); w.hidden = false; w.innerHTML = 'ALGARVE'.split('').map(function (l, i) { return '<span style="animation-delay:' + (i * 0.12) + 's">' + l + '</span>'; }).join('');
+    requestAnimationFrame(function () { w.classList.add('go'); });
+    setTimeout(function () { var r = w.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 90, ['#ffd27a', '#ffe9b8', '#fff', '#ff8a65'], 8); buzz([30, 50, 30]); $('cwNext').hidden = false; setTimeout(function () { $('cwNext').scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 100); }, 1000);
+  }
+  $('toScratch').addEventListener('click', function () { go(3); });
+
+  // ---------- Gratta e vinci ----------
+  var scr = $('scr'), sctx = scr.getContext('2d'), scratched = load('scratched', false), scrDone = false, moves = 0, last = null;
+  window.scratchResize = function () {
+    if (scrDone || scratched) { scr.style.opacity = 0; scr.style.pointerEvents = 'none'; $('scrNext').style.visibility = 'visible'; return; }
+    var r = scr.getBoundingClientRect(); if (!r.width) return;
+    scr.width = r.width * DPR; scr.height = r.height * DPR; sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var g = sctx.createLinearGradient(0, 0, r.width, r.height);
+    g.addColorStop(0, '#d9dde8'); g.addColorStop(0.35, '#f4f6fb'); g.addColorStop(0.6, '#b9bfcf'); g.addColorStop(1, '#e8ebf3');
+    sctx.globalCompositeOperation = 'source-over'; sctx.fillStyle = g; sctx.fillRect(0, 0, r.width, r.height);
+    for (var i = 0; i < 70; i++) { sctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.5) + ')'; sctx.font = (8 + Math.random() * 14) + 'px sans-serif'; sctx.fillText('❄', Math.random() * r.width, Math.random() * r.height); }
+    sctx.fillStyle = '#5a6078'; sctx.textAlign = 'center'; sctx.font = '700 ' + Math.round(r.width / 14) + 'px -apple-system, Inter, sans-serif';
+    sctx.fillText('Gratta qui', r.width / 2, r.height / 2); sctx.font = '500 ' + Math.round(r.width / 26) + 'px -apple-system, Inter, sans-serif'; sctx.fillText('con il dito ☝️', r.width / 2, r.height / 2 + r.width / 13);
+  };
+  function scratchAt(x, y) {
+    var r = scr.getBoundingClientRect(); x -= r.left; y -= r.top;
+    sctx.globalCompositeOperation = 'destination-out'; sctx.lineCap = 'round'; sctx.lineJoin = 'round'; sctx.lineWidth = Math.max(36, r.width / 9);
+    sctx.beginPath(); if (last) sctx.moveTo(last.x, last.y); else sctx.moveTo(x - 0.1, y); sctx.lineTo(x, y); sctx.stroke(); last = { x: x, y: y };
+    if (++moves % 12 === 0) { checkScratch(); buzz(5); }
+  }
+  function checkScratch() {
+    var d = sctx.getImageData(0, 0, scr.width, scr.height).data, clear = 0, tot = 0;
+    for (var i = 3; i < d.length; i += 4 * 24) { tot++; if (d[i] < 40) clear++; }
+    if (clear / tot > 0.5 && !scrDone) {
+      scrDone = true; save('scratched', true); scr.style.opacity = 0; scr.style.pointerEvents = 'none';
+      var r = scr.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + r.height / 2, 120, ['#ffd27a', '#ff8a65', '#fff', '#7fd3ff', '#e0607e'], 9); buzz([40, 60, 40, 60, 100]);
+      setTimeout(function () { $('scrNext').style.visibility = 'visible'; }, 700);
+    }
+  }
+  scr.addEventListener('pointerdown', function (e) { e.preventDefault(); scr.setPointerCapture(e.pointerId); last = null; scratchAt(e.clientX, e.clientY); });
+  scr.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'touch') scratchAt(e.clientX, e.clientY); });
+  scr.addEventListener('pointerup', function () { last = null; checkScratch(); });
+  $('toPass').addEventListener('click', function () { go(4); });
+
+  // ---------- Di nuovo dall'inizio ----------
+  $('again').addEventListener('click', function () {
+    ['scene', 'qi', 'cw', 'scratched'].forEach(function (k) { try { localStorage.removeItem('greta:' + k); } catch (e) {} });
+    location.reload();
+  });
+
+  resize(); if (!reduce) loop(); else drawSnow();
+  // Riprende da dove era rimasta
+  var saved = load('scene', 0);
+  if (saved > 0) { $('gift').classList.add('open'); go(saved); if (saved === 1) renderQ(); if (saved === 2 && solved.every(Boolean)) allSolved(); }
+})();
+</script>
+</body>
+</html>
