@@ -49,6 +49,15 @@ export default {
       return Response.redirect(`${url.origin}/diotticonsulting`, 301);
     }
 
+    // Regalo di Natale: l'indirizzo è /regalonatale; /regalo-natale, /regalo natale, /RegaloNatale ecc. ci arrivano comunque.
+    {
+      let rp = url.pathname;
+      try { rp = decodeURIComponent(rp); } catch (e) {}
+      if (/^\/regalo[\s_-]*natale(\.html)?\/?$/i.test(rp) && url.pathname !== "/regalonatale") {
+        return Response.redirect(`${url.origin}/regalonatale`, 301);
+      }
+    }
+
     // Thomas il Piccione: l'indirizzo è /thomas; /Thomas, /THOMAS e la barra finale ci arrivano comunque.
     if (/^\/thomas\/?$/i.test(url.pathname) && url.pathname !== "/thomas") {
       return Response.redirect(`${url.origin}/thomas`, 301);
