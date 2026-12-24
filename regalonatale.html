@@ -152,10 +152,19 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 #scr { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .8s var(--ease); }
 
 /* Carta d'imbarco */
-.pass { position: absolute; left: 50%; top: 0; width: min(92vw, 380px); margin-left: calc(min(92vw, 380px) / -2); border-radius: 26px; overflow: hidden; text-align: left; color: #1b1b2e; background: #fffaf2;
-  box-shadow: 0 30px 60px -20px rgba(40,10,40,0.6); transform-origin: 50% 0; transform: translateY(210px) scale(.6); z-index: 2; opacity: 0; transition: opacity .3s; }
+.pass { position: absolute; left: 50%; top: 0; width: min(92vw, 380px); margin-left: calc(min(92vw, 380px) / -2); text-align: left; color: #1b1b2e; transform-origin: 50% 0; transform: translateY(210px) scale(.6); z-index: 2; opacity: 0; transition: opacity .3s; }
 .pass.show { opacity: 1; }
-.pass .stamp { position: absolute; right: 18px; top: 118px; padding: 8px 14px; border: 3px solid #e0607e; border-radius: 10px; color: #e0607e; font-weight: 800; font-size: 1.05rem; letter-spacing: 0.08em;
+.pmain { position: relative; background: #fffaf2; border-radius: 26px 26px 0 0; overflow: hidden; box-shadow: 0 30px 60px -24px rgba(40,10,40,0.55); }
+.stub { position: relative; background: #fffaf2; border-radius: 0 0 26px 26px; transform-origin: 0 0; touch-action: none; cursor: grab; box-shadow: 0 30px 60px -24px rgba(40,10,40,0.55); }
+.stub:active { cursor: grabbing; }
+/* bordo strappato a zig-zag dopo lo strappo */
+.pass.torn .pmain { border-radius: 26px 26px 0 0; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+.pass.torn .stub { -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+.tearhint { position: absolute; right: 14px; bottom: 82px; z-index: 4; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: #fff; background: #e0607e; box-shadow: 0 6px 16px rgba(224,96,126,0.5); opacity: 0; pointer-events: none; transition: opacity .4s; }
+.tearhint.on { opacity: 1; animation: tug 1.2s ease-in-out infinite; }
+@keyframes tug { 50% { transform: translateY(8px); } }
+.tearbox { margin-top: 10px; }
+.pass .stamp { position: absolute; right: 18px; top: 112px; padding: 8px 14px; border: 3px solid #e0607e; border-radius: 10px; color: #e0607e; font-weight: 800; font-size: 1.05rem; letter-spacing: 0.08em;
   transform: rotate(-14deg) scale(3); opacity: 0; mix-blend-mode: multiply; }
 .pass .stamp.on { animation: stamp .45s cubic-bezier(.2,1.6,.4,1) forwards; }
 @keyframes stamp { to { transform: rotate(-14deg) scale(1); opacity: .9; } }
@@ -241,13 +250,14 @@ body.shake .app { animation: bodyshake .5s; }
 .cipher .ok { color: var(--gold); text-shadow: 0 0 18px rgba(255,210,122,0.8); }
 .hold { margin-top: 18px; position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
 .hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,210,122,0.55); border-radius: inherit; z-index: -1; }
-.lock { position: relative; width: 230px; margin: 22px auto 0; }
+.lock { position: relative; width: min(100%, 330px); margin: 22px auto 0; }
 .lock .shackle { width: 120px; height: 90px; margin: 0 auto -18px; border: 16px solid #cfd6e6; border-bottom: 0; border-radius: 70px 70px 0 0; transform-origin: 85% 100%; transition: transform .7s var(--spring); box-shadow: inset 0 4px 8px rgba(0,0,0,0.25); }
 .lock.open .shackle { transform: translateY(-26px) rotate(-28deg); }
-.lock .body { position: relative; border-radius: 26px; padding: 18px 14px; background: linear-gradient(160deg, #ffd27a, #d99a2e); box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 20px 40px -14px rgba(0,0,0,0.6); display: flex; justify-content: center; gap: 8px; }
-.wheel { width: 44px; border-radius: 12px; background: #2a1b05; color: #fff; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lock .body { position: relative; border-radius: 22px; padding: 14px 8px; background: linear-gradient(160deg, #ffd27a, #d99a2e); box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 20px 40px -14px rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; gap: 4px; }
+.lock .sep { font: 800 1.3rem ui-monospace, Menlo, monospace; color: #5a3a00; }
+.wheel { width: min(8.2vw, 34px); border-radius: 12px; background: #2a1b05; color: #fff; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
 .wheel button { border: 0; background: none; color: rgba(255,255,255,0.6); width: 100%; padding: 6px 0; font-size: 0.8rem; cursor: pointer; }
-.wheel b { font: 800 1.7rem ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.3; transition: transform .2s var(--spring); }
+.wheel b { font: 800 1.45rem ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.3; transition: transform .2s var(--spring); }
 .lock.bad .body { animation: nope .45s; }
 .lockhint { font-size: 0.9rem; color: var(--white-2); margin-top: 16px; min-height: 1.3em; }
 .title-swap { animation: swap .9s var(--ease); }
@@ -359,7 +369,7 @@ body.shake .app { animation: bodyshake .5s; }
           </div>
           <canvas id="scr" aria-label="Gratta per scoprire il regalo"></canvas>
         </div>
-        <div id="scrNext" style="visibility:hidden"><button type="button" class="btn gold mt" id="toPass">Imbarcati ✈️</button></div>
+        <div id="scrNext" style="visibility:hidden"><button type="button" class="btn gold mt" id="toPass">Il tuo biglietto ✈️</button></div>
       </div>
     </section>
 
@@ -371,6 +381,7 @@ body.shake .app { animation: bodyshake .5s; }
         <div class="envstage" id="envstage">
           <div class="env envb"><div class="back"></div><div class="flap"></div></div>
           <div class="pass" id="pass">
+            <div class="pmain">
             <div class="ph"><b>Love Airlines</b><span>Carta d'imbarco</span></div>
             <div class="route">
               <div><div class="code">❄︎</div><div class="city">L'inverno</div></div>
@@ -385,11 +396,19 @@ body.shake .app { animation: bodyshake .5s; }
               <div><span>Hotel</span><b>Incluso</b></div>
               <div><span>Bagaglio</span><b>Costume</b></div>
             </div>
-            <div class="tear"></div>
-            <div class="foot"><p>Valido per un'estate<br>insieme a me.</p><div class="bars" aria-hidden="true"></div></div>
             <div class="stamp" id="stamp">IMBARCATA ✓</div>
+            </div>
+            <div class="stub" id="stub" role="button" tabindex="0" aria-label="Strappa il biglietto">
+              <div class="tear"></div>
+              <div class="foot"><p>Valido per un'estate<br>insieme a me.</p><div class="bars" aria-hidden="true"></div></div>
+            </div>
+            <div class="tearhint" id="tearHint">✂︎ Strappa qui</div>
           </div>
           <div class="env envf"><div class="front"></div><div class="seal">❤️</div></div>
+        </div>
+        <div class="tearbox" id="tearBox" hidden>
+          <p class="sub" style="margin-top:6px">Ultima cosa: <b style="color:#fff">strappa il biglietto</b> lungo la linea tratteggiata per imbarcarti. Tira giù la parte sotto con il dito.</p>
+          <button type="button" class="btn ghost mt" id="tearBtn" style="padding:12px 22px;font-size:.92rem">Non ci riesco, strappalo tu ✂︎</button>
         </div>
         <div class="after-pass" id="afterPass">
           <p class="letter">Quest'estate ti porto in Algarve: volo, hotel, mare, sole e noi due.<br>Grazie di essere tu. Ti amo <span class="heart">❤️</span><span class="sig">Samuele</span></p>
@@ -514,7 +533,7 @@ body.shake .app { animation: bodyshake .5s; }
   function loop() { drawSnow(); drawFx(); requestAnimationFrame(loop); }
 
   // ---------- Scene ----------
-  var scene = 0, SKY = [0, 1, 2, 2, 3, 4], WARM = [0, 0, 0.1, 0.2, 0.45, 1];
+  var scene = 0, SKY = [0, 1, 2, 2, 3, 3], WARM = [0, 0, 0.1, 0.2, 0.45, 0.6];
   function go(n) {
     var cur = document.querySelector('.scene.on');
     if (cur) { cur.classList.add('out'); cur.classList.remove('on'); setTimeout(function () { cur.classList.remove('out'); }, 900); }
@@ -553,7 +572,7 @@ body.shake .app { animation: bodyshake .5s; }
     { q: 'Qual è il pianeta più caldo del sistema solare?', o: ['Mercurio', 'Venere', 'Marte', 'Giove'], a: 'Venere', ok: 'Venere, la dea dell\'amore. Ovviamente 🔥' },
     { q: 'Quanto ci mette la luce del Sole ad arrivare fino a noi?', o: ['8 secondi', '8 minuti', '8 ore', '1 giorno'], a: '8 minuti', ok: 'Circa 8 minuti. Tu invece mi illumini subito.' },
     { q: 'Qual è l\'unico mammifero capace di volare davvero?', o: ['Lo scoiattolo volante', 'Il pipistrello', 'Il petauro', 'Il colugo'], a: 'Il pipistrello', ok: 'Esatto, gli altri planano soltanto.' },
-    { q: 'In che anno è stato presentato il primo iPhone?', o: ['2005', '2007', '2008', '2010'], a: '2007', ok: 'Esatto. Ricordati questo numero… ti servirà 🔐' }
+    { q: 'Ultima: in che giorno si festeggia San Valentino?', o: ['13 febbraio', '14 febbraio', '15 febbraio', '14 marzo'], a: '14 febbraio', ok: 'Esatto. Un giorno speciale per noi… ricordatelo, ti servirà 🔐' }
   ];
 
   var qi = 0, lives = 3, qLock = false, qTimer = 0, qT0 = 0, QT = 20000, qOrder = [];
@@ -761,8 +780,8 @@ body.shake .app { animation: bodyshake .5s; }
       $('clueEb').textContent = 'Indizio n°2'; $('clueH').textContent = 'Messaggio cifrato'; $('clueHow').textContent = 'Tieni premuto il pulsante finché non si decifra tutto. Se molli, si confonde di nuovo.';
       body.innerHTML = '<div class="cipher" id="ciph"></div><button type="button" class="btn ghost hold" id="holdBtn"><i id="holdBar"></i>Tieni premuto 🔓</button>';
     } else {
-      $('clueEb').textContent = 'Indizio n°3'; $('clueH').textContent = 'L\'ultima prova è chiusa a chiave'; $('clueHow').textContent = 'Gira le rotelle. La combinazione te l\'ho già data, nel quiz…';
-      body.innerHTML = '<div class="lock" id="lock"><div class="shackle"></div><div class="body">' + [0, 1, 2, 3].map(function (i) { return '<div class="wheel" data-i="' + i + '"><button type="button" data-d="1" aria-label="Su">▲</button><b>0</b><button type="button" data-d="-1" aria-label="Giù">▼</button></div>'; }).join('') + '</div></div><p class="lockhint" id="lockHint"></p>';
+      $('clueEb').textContent = 'Indizio n°3'; $('clueH').textContent = 'L\'ultima prova è chiusa a chiave'; $('clueHow').textContent = 'La combinazione è il giorno in cui ci siamo messi insieme: giorno, mese, anno.';
+      body.innerHTML = '<div class="lock" id="lock"><div class="shackle"></div><div class="body">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return (i === 2 || i === 4 ? '<span class="sep">/</span>' : '') + '<div class="wheel" data-i="' + i + '"><button type="button" data-d="1" aria-label="Su">▲</button><b>0</b><button type="button" data-d="-1" aria-label="Giù">▼</button></div>'; }).join('') + '</div></div><p class="lockhint" id="lockHint"></p>';
     }
     $('clueOv').classList.add('on');
     requestAnimationFrame(function () { if (kind === 'fog') setupFog(); else if (kind === 'decode') setupDecode(); else setupLock(); });
@@ -807,18 +826,18 @@ body.shake .app { animation: bodyshake .5s; }
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   }
   function setupLock() {
-    var code = [0, 0, 0, 0], lock = $('lock'), tries = 0, done = false, tmr = 0;
+    var code = [0, 0, 0, 0, 0, 0, 0, 0], lock = $('lock'), tries = 0, done = false, tmr = 0;
     function check() {
       clearTimeout(tmr);
       tmr = setTimeout(function () {
         if (done) return;
-        if (code.join('') === '2007') {
+        if (code.join('') === '14022026') {
           done = true; lock.classList.add('open'); $('lockHint').textContent = 'Click! Si è aperto 🔓'; clueDone();
         } else if (code.some(function (d) { return d; })) {
           tries++; lock.classList.remove('bad'); void lock.offsetWidth; lock.classList.add('bad');
-          $('lockHint').textContent = tries < 3 ? 'Niente… pensa all\'ultima domanda del quiz.' : 'Aiutino: l\'anno di un telefono famoso. Comincia con 20…';
+          $('lockHint').textContent = tries < 4 ? 'Non è ancora giusta… il nostro giorno ❤️' : 'Aiutino: era San Valentino… del 2026.';
         }
-      }, 900);
+      }, 1400);
     }
     lock.querySelectorAll('.wheel').forEach(function (w) {
       var i = +w.dataset.i, b = w.querySelector('b'), y0 = null;
@@ -871,17 +890,56 @@ body.shake .app { animation: bodyshake .5s; }
     at(2500, function () {
       envAdd('gone');
       pass.animate([{ transform: 'translateY(-10px) scale(.6)' }, { transform: 'translateY(0) scale(1.06)', offset: .7 }, { transform: 'translateY(0) scale(1)' }], { duration: 900, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'forwards' });
+      var r = pass.getBoundingClientRect(); sparkle(r.left + r.width / 2, r.top + 60, 60, ['#ffd27a', '#fff', '#ff8a8f'], 7); buzz([30, 40, 60]);
     });
-    at(3500, function () {
+    at(3600, function () {
+      $('tearBox').hidden = false; $('tearHint').classList.add('on'); tearReady = true;
+      setTimeout(function () { var t = $('tearBox'), r = t.getBoundingClientRect(); if (r.bottom > innerHeight) t.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 200);
+    });
+  }
+
+  // Lo strappo: si tira giù la matrice "Valido per un'estate insieme a me"
+  var tearReady = false, torn = false, ty0 = null, tx0 = 0, tdx = 0, tdy = 0, lastTick = 0;
+  var stub = $('stub');
+  function stubPose(dx, dy) {
+    var ang = Math.max(0, Math.min(32, dy * 0.22 + dx * 0.06));
+    stub.style.transform = 'translate(' + (dx * 0.25) + 'px,' + (Math.max(0, dy) * 0.45) + 'px) rotate(' + ang + 'deg)';
+    return ang;
+  }
+  stub.addEventListener('pointerdown', function (e) { if (!tearReady || torn) return; e.preventDefault(); stub.setPointerCapture(e.pointerId); ty0 = e.clientY; tx0 = e.clientX; stub.style.transition = 'none'; $('tearHint').classList.remove('on'); });
+  stub.addEventListener('pointermove', function (e) {
+    if (ty0 == null || torn) return;
+    tdx = e.clientX - tx0; tdy = e.clientY - ty0;
+    var ang = stubPose(tdx, tdy);
+    if (ang - lastTick > 3) { lastTick = ang; buzz(6); var r = stub.getBoundingClientRect(); paper(r.left + r.width * (1 - ang / 32), r.top, 3); }
+    if (ang >= 22) tearOff();
+  });
+  function release() { if (ty0 == null || torn) return; ty0 = null; lastTick = 0; stub.style.transition = 'transform .5s cubic-bezier(.34,1.56,.64,1)'; stub.style.transform = ''; setTimeout(function () { if (!torn) $('tearHint').classList.add('on'); }, 600); }
+  stub.addEventListener('pointerup', release); stub.addEventListener('pointercancel', release);
+  stub.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && tearReady) { e.preventDefault(); tearOff(); } });
+  $('tearBtn').addEventListener('click', function () { if (tearReady) tearOff(); });
+  function paper(x, y, n) { for (var i = 0; i < n; i++) parts.push({ x: x + (Math.random() - .5) * 20, y: y, vx: (Math.random() - .5) * 3, vy: -1 - Math.random() * 2, g: 0.12, life: 70, age: 0, c: '#fffaf2', r: 2 + Math.random() * 2, rot: Math.random() * 6, vr: (Math.random() - .5) * .5, rect: true }); }
+  function tearOff() {
+    if (torn) return; torn = true; tearReady = false; ty0 = null;
+    $('tearHint').classList.remove('on'); $('tearBox').hidden = true;
+    var pass = $('pass'), r = stub.getBoundingClientRect();
+    pass.classList.add('torn');
+    for (var i = 0; i < 6; i++) paper(r.left + Math.random() * r.width, r.top, 5);
+    buzz([20, 20, 20, 20, 60]);
+    var from = stub.style.transform || 'none';
+    stub.style.transition = 'none';
+    stub.animate([{ transform: from }, { transform: 'translate(40px, 30px) rotate(28deg)', offset: .25 }, { transform: 'translate(90px, ' + (innerHeight) + 'px) rotate(75deg)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' });
+    at(700, function () {
       $('stamp').classList.add('on');
       at(160, function () {
         document.body.classList.add('shake'); setTimeout(function () { document.body.classList.remove('shake'); }, 520);
-        var r = $('pass').getBoundingClientRect(); sparkle(r.right - 70, r.top + 140, 50, ['#e0607e', '#ffd27a', '#fff'], 7); confetti(); buzz([60, 40, 120]);
+        var p = $('pass').getBoundingClientRect(); sparkle(p.right - 80, p.top + 130, 50, ['#e0607e', '#ffd27a', '#fff'], 7); buzz([60, 40, 120]);
       });
     });
-    at(4400, function () { $('afterPass').classList.add('on'); });
-    at(6200, function () { var a = $('afterPass'), r = a.getBoundingClientRect(); if (r.bottom > innerHeight) a.scrollIntoView({ behavior: 'smooth', block: 'end' }); });
+    at(2300, launch);
   }
+
+  // Imbarcata: pronti, partenza, via! L'aereo decolla tra le nuvole e si arriva al sole
   function launch() {
     if (launched) return; launched = true;
     var L = $('launch'); L.classList.add('on'); L.classList.remove('fade');
@@ -890,12 +948,16 @@ body.shake .app { animation: bodyshake .5s; }
     at(2500, function () {
       document.body.classList.add('shake'); setTimeout(function () { document.body.classList.remove('shake'); }, 520);
       flyJet(); at(500, clouds);
-      at(1300, function () { go(5); });
+      at(900, function () { document.body.dataset.sky = '4'; summerTarget = 1; });
     });
     at(4200, function () { var f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); L.classList.add('fade'); });
-    at(5000, function () { L.classList.remove('on'); openEnvelope(); });
+    at(5000, function () {
+      L.classList.remove('on'); confetti(); buzz([40, 60, 40, 60, 120]); save('done', true);
+      $('afterPass').classList.add('on');
+      at(1600, function () { var a = $('afterPass'), r = a.getBoundingClientRect(); if (r.bottom > innerHeight) a.scrollIntoView({ behavior: 'smooth', block: 'end' }); });
+    });
   }
-  $('toPass').addEventListener('click', launch);
+  $('toPass').addEventListener('click', function () { go(5); at(700, openEnvelope); });
 
   // ---------- Di nuovo dall'inizio ----------
   $('again').addEventListener('click', function () {
@@ -907,7 +969,11 @@ body.shake .app { animation: bodyshake .5s; }
   // Riprende da dove era rimasta: il quiz e i giochi si rifanno, ma si salta ciò che era già superato
   var saved = load('scene', 0);
   if (saved > 0 && saved < 5) { $('gift').classList.add('open'); go(saved); }
-  else if (saved === 5) { $('gift').classList.add('open'); go(5); document.querySelectorAll('.env').forEach(function (e) { e.style.display = 'none'; }); $('pass').style.transform = 'none'; $('pass').classList.add('show'); $('stamp').classList.add('on'); $('afterPass').classList.add('on'); }
+  else if (saved === 5) {
+    $('gift').classList.add('open'); go(5);
+    if (load('done', false)) { document.querySelectorAll('.env').forEach(function (e) { e.style.display = 'none'; }); $('pass').style.transform = 'none'; $('pass').classList.add('show', 'torn'); stub.style.display = 'none'; $('stamp').classList.add('on'); $('afterPass').classList.add('on'); document.body.dataset.sky = '4'; summerTarget = 1; launched = true; }
+    else setTimeout(openEnvelope, 700);
+  }
 })();
 </script>
 </body>
