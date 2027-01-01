@@ -9,7 +9,8 @@ import { isGestionale, handleGestionale, GestionaleStore } from "./gestionale-ap
 export { GestionaleStore };
 
 // Pagine tolte dal sito: chi ha un vecchio link finisce sulla home invece che su una pagina vuota.
-const REMOVED = [ "/provegestionale", "/ahmis", "/stefanobonuccelli", "/consulting", "/agenti", "/webinar"];
+const REMOVED = [ "/provegestionale", "/ahmis", "/stefanobonuccelli", "/consulting", "/agenti", "/webinar",
+  "/chi-siamo", "/metodo", "/garanzia", "/risultati", "/incarichi-immobiliari", "/lavora-con-noi", "/grazie", "/tv"];
 function isRemoved(path) {
   const p = path.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   return REMOVED.some((r) => p === r || p.startsWith(r + "/"));

@@ -97,6 +97,27 @@ const STAGE_RANK = Object.fromEntries(GHL_STAGES.map((st) => [st.id, st.rank]));
 STAGE_RANK[GHL_WON_STAGE] = 6;
 STAGE_RANK[GHL_UPSELL_STAGE] = 6;
 STAGE_RANK[GHL_5INC_STAGE] = 6;
+// COLD CALL: la pipeline di Thomas. I suoi contatti si contano a parte, non tra i lead delle ads.
+const GHL_COLD_PIPELINE = "15edhbr6MppcAMiFaQHI";
+// Le fasi si riconoscono dal nome, con la stessa scala delle ads (1 chiamato, 3 disco fissata, 5 demo, 6 chiuso).
+function coldRank(name) {
+  const n = String(name || "").trim().toLowerCase();
+  if (n === "lead") return 0;
+  if (/^chiuso/.test(n)) return 6;
+  if (/^no show demo/.test(n)) return 4;
+  if (/^demo/.test(n)) return 5;
+  if (/^no show disco/.test(n)) return 2;
+  if (/^(fissato|disco)/.test(n)) return 3;
+  if (/^(nr ?\d|non interessato|richiamare)/.test(n)) return 1;
+  return null; // PERSO o fase nuova: vale l'ultima fase raggiunta
+}
+// Contatti di Thomas messi a mano nella VENDITA PIPELINE: da dicembre 2026, senza provenienza Facebook o Instagram.
+const COLD_FROM = "2026-12-01";
+const isColdInSales = (o) => !String(o.source || "").trim() && !/facebook|instagram/i.test(String(o.name || "") + String((o.contact && o.contact.name) || "")) &&
+  ROME_DAY.format(new Date(o.createdAt)) >= COLD_FROM;
+// Obiettivi di chiusi per mese e provvigione di Thomas sulle vendite nate dalle sue chiamate.
+const GOALS = { "2027-01": { ads: 12, cold: 12 } };
+const COLD_FEE = 0.1;
 const ROME_MONTH = (iso) => ROME_DAY.format(new Date(iso)).slice(0, 7);
 
 // Fin dove è arrivato ogni lead, salvato nel KV: quando un lead finisce in PERSO o FUORI TARGET
@@ -122,6 +143,51 @@ async function trackRanks(env, opps, rankNow) {
     }
   } catch (e) { if (!rankMem.map) rankMem = { at: 0, map: {} }; }
   return rankMem.map;
+}
+
+// Giorno in cui ogni contatto delle cold call ha raggiunto un passo (c chiamato, b disco fissata, d disco fatta, e demo).
+// Si salva nel KV la prima volta, così resta nel mese giusto anche quando il contatto va avanti.
+const COLD_KEY = "dash:cold";
+const COLD_STEPS = [["c", 1], ["b", 2], ["d", 4], ["e", 5]];
+let coldMem = null;
+export function coldSteps(map, id, rank, day) {
+  const cur = map[id] || {}, add = {};
+  for (const [k, min] of COLD_STEPS) if (rank >= min && !cur[k]) add[k] = day;
+  return Object.keys(add).length ? { ...cur, ...add } : null;
+}
+async function trackCold(env, list) {
+  const kv = env.ACADEMY_PROGRESS;
+  let map = coldMem;
+  try { if (!map) map = kv ? JSON.parse((await kv.get(COLD_KEY)) || "{}") : {}; } catch (e) { map = {}; }
+  let changed = false;
+  for (const x of list) {
+    const up = x.rank == null ? null : coldSteps(map, x.id, x.rank, x.day);
+    if (up) { map[x.id] = up; changed = true; }
+  }
+  if (changed && kv) {
+    try {
+      const stored = JSON.parse((await kv.get(COLD_KEY)) || "{}");
+      for (const id in stored) map[id] = { ...map[id], ...stored[id] };
+      await kv.put(COLD_KEY, JSON.stringify(map));
+    } catch (e) { return map; } // si riprova alla prossima lettura
+  }
+  coldMem = map;
+  return map;
+}
+// Numeri delle cold call in un mese: ogni passo conta nel mese in cui è successo.
+export function coldMonth(rows, ym) {
+  const m = { total: rows.length, toCall: 0, called: 0, discoBooked: 0, discoNoShow: 0, discoDone: 0, demoNoShow: 0, demoDone: 0, closed: 0, cashed: 0 };
+  const inM = (d) => !!d && d.startsWith(ym);
+  for (const x of rows) {
+    if (x.rank === 0) m.toCall++;
+    if (inM(x.c)) m.called++;
+    if (inM(x.b)) { m.discoBooked++; if (x.rank === 2) m.discoNoShow++; }
+    if (inM(x.d)) { m.discoDone++; if (x.rank === 4) m.demoNoShow++; }
+    if (inM(x.e)) m.demoDone++;
+    if (inM(x.won)) { m.closed++; m.cashed = round2(m.cashed + x.amount); }
+  }
+  m.fee = round2(m.cashed * COLD_FEE);
+  return m;
 }
 
 async function ghl(env, path) {
@@ -152,7 +218,7 @@ async function allOpps(env, extra, stop = () => false) {
 // Risposte tenute 20 secondi (venditori e nomi delle fasi un'ora): TV e PC aggiornano spesso e GoHighLevel ha dei limiti.
 let ghlCache = { at: 0, data: null };
 let ghlUsers = { at: 0, map: {} };
-let ghlStageNames = { at: 0, map: {}, order: [] };
+let ghlStageNames = { at: 0, map: {}, order: [], cold: {} };
 
 async function readGHL(env) {
   if (ghlCache.data && Date.now() - ghlCache.at < 20000) return ghlCache.data;
@@ -165,18 +231,21 @@ async function readGHL(env) {
     }).catch(() => ghlUsers.map);
   const namesP = Date.now() - ghlStageNames.at < 3600000 ? Promise.resolve(ghlStageNames.map)
     : ghl(env, `/opportunities/pipelines?locationId=${GHL_LOCATION}`).then((d) => {
-      const map = {}, order = [];
+      const map = {}, order = [], cold = {};
+      for (const p of d.pipelines || []) if (p.id === GHL_COLD_PIPELINE) for (const st of p.stages || []) cold[st.id] = String(st.name || "").trim();
       for (const p of d.pipelines || []) if (p.id === GHL_PIPELINE) {
         for (const st of [...(p.stages || [])].sort((a, b) => (a.position || 0) - (b.position || 0))) {
           map[st.id] = String(st.name || "").trim(); order.push(st.id);
         }
       }
-      ghlStageNames = { at: Date.now(), map, order };
+      ghlStageNames = { at: Date.now(), map, order, cold };
       return map;
     }).catch(() => ghlStageNames.map);
   // Tutta la VENDITA PIPELINE in una lettura: da qui lead per giorno, vinte e tabella delle fasi.
   // Le altre pipeline non si guardano: un cliente spostato in "Clienti Attivi pro" esce dai conti.
-  const [opps, users, stageNames] = await Promise.all([allOpps(env, inPipeline), usersP, namesP]);
+  // La COLD CALL si legge a parte: se non risponde, il resto della dashboard funziona lo stesso.
+  const [opps, users, stageNames, coldOpps] = await Promise.all([allOpps(env, inPipeline), usersP, namesP,
+    allOpps(env, `&pipeline_id=${GHL_COLD_PIPELINE}`).catch(() => null)]);
   const who = (o) => String((o.contact && o.contact.name) || o.name || "").trim().slice(0, 80);
   const now = Date.now();
 
@@ -184,17 +253,17 @@ async function readGHL(env) {
   const isUpsell = () => false; // gli upsell non sono più opportunità nuove: si segnano in dashboard
   const leadsByDay = {};
   for (const o of opps) {
-    if (isUpsell(o)) continue;
+    if (isUpsell(o) || isColdInSales(o)) continue;
     const day = ROME_DAY.format(new Date(o.createdAt));
     leadsByDay[day] = (leadsByDay[day] || 0) + 1;
   }
 
   // Incassato: opportunità vinte (status won) oppure aperte in CHIUSO VINTO MESE o UP SELL,
   // al giorno in cui sono diventate vinte (o sono entrate in quella fase).
-  const isClosed = (o) => o.status === "won" || (o.status === "open" && GHL_AFTER_SALE.includes(o.pipelineStageId));
+  const isClosed = (o) => o.status === "won" || (o.status === "open" && (GHL_AFTER_SALE.includes(o.pipelineStageId) || coldRank(ghlStageNames.cold[o.pipelineStageId]) === 6));
   const wonByDay = {};
   const closedClients = [];
-  for (const o of opps) {
+  for (const o of [...opps, ...(coldOpps || [])]) {
     if (!isClosed(o)) continue;
     const at = (o.status === "won" ? o.lastStatusChangeAt : o.lastStageChangeAt) || o.updatedAt || o.createdAt;
     const w = { id: String(o.id), name: who(o), amount: num(Number(o.monetaryValue) || 0), ts: Date.parse(at) || 0, day: ROME_DAY.format(new Date(at)),
@@ -209,7 +278,7 @@ async function readGHL(env) {
   const stored = await trackRanks(env, opps, rankNow);
   const cohorts = {};
   for (const o of opps) {
-    if (isUpsell(o)) continue;
+    if (isUpsell(o) || isColdInSales(o)) continue;
     const ym = ROME_MONTH(o.createdAt);
     const c = cohorts[ym] || (cohorts[ym] = { leads: 0, discoBooked: 0, discoNoShow: 0, discoDone: 0, demoNoShow: 0, demoDone: 0, closed: 0, cashed: 0, unknown: 0 });
     c.leads++;
@@ -222,6 +291,17 @@ async function readGHL(env) {
     if (r === 4) c.demoNoShow++;
     if (r >= 5) c.demoDone++;
     if (isClosed(o)) { c.closed++; c.cashed = round2(c.cashed + num(Number(o.monetaryValue) || 0)); }
+  }
+
+  // Cold call: la pipeline di Thomas più i suoi contatti già messi nella VENDITA PIPELINE.
+  let cold = null;
+  if (coldOpps && Object.keys(ghlStageNames.cold).length) {
+    const mine = [...coldOpps.map((o) => ({ o, now: isClosed(o) ? 6 : coldRank(ghlStageNames.cold[o.pipelineStageId]) })),
+      ...opps.filter(isColdInSales).map((o) => ({ o, now: rankNow(o) ?? stored[o.id] ?? null }))];
+    const dayOf = (o) => ROME_DAY.format(new Date(o.lastStageChangeAt || o.updatedAt || o.createdAt));
+    const steps = await trackCold(env, mine.map(({ o, now: rk }) => ({ id: String(o.id), rank: rk, day: dayOf(o) })));
+    cold = mine.map(({ o, now: rk }) => ({ ...(steps[o.id] || {}), rank: rk, amount: num(Number(o.monetaryValue) || 0),
+      won: isClosed(o) ? ROME_DAY.format(new Date((o.status === "won" ? o.lastStatusChangeAt : o.lastStageChangeAt) || o.updatedAt || o.createdAt)) : "" }));
   }
 
   // Tabella delle fasi: quanti lead e quanti soldi in ogni fase, con chi c'è dentro.
@@ -247,7 +327,7 @@ async function readGHL(env) {
   }));
   const data = {
     board, stageOrder: ghlStageNames.order.length ? ghlStageNames.order : null, stageNames,
-    leadsByDay, wonByDay, stages, cohorts, closedClients,
+    leadsByDay, wonByDay, stages, cohorts, closedClients, cold,
     toCall: stages.filter((st) => st.toCall).reduce((a, st) => a + st.count, 0),
     toRecall: recall.reduce((a, st) => a + st.count, 0),
     recallValue: round2(recall.reduce((a, st) => a + st.value, 0)),
@@ -327,6 +407,8 @@ function monthPayload(ym, today, g, ads) {
     },
     stages: g ? g.stages : null,
     funnel: g ? cohort : null,
+    cold: g && g.cold ? coldMonth(g.cold, ym) : null,
+    goals: GOALS[ym] || null,
     ok: !!g,
   };
 }
@@ -830,7 +912,8 @@ ${CLI_CSS}
   </section>
 
   <section class="card glass funnel-card">
-    <div class="card-head"><div><h2 id="fnTitle">Funnel del mese</h2><div class="meta" id="fnMeta"></div></div></div>
+    <div class="card-head"><div><h2 id="fnTitle">Funnel del mese</h2><div class="meta" id="fnMeta"></div></div>
+      <div class="seg well" role="group" aria-label="Quale funnel vedere"><button type="button" id="fAds" class="on">Ads</button><button type="button" id="fCold">Cold call</button></div></div>
     <div class="funnel" id="funnel"></div>
   </section>
 
@@ -1117,12 +1200,32 @@ function fstep(label, n, p, pLabel, sub, good) {
   return '<div class="fstep"><span class="l">' + label + '</span><span class="n num">' + grp(n) + '</span>' +
     '<span class="p' + cls + '">' + (p != null ? p + '% ' + pLabel : '') + '</span><span class="s">' + sub + '</span></div>';
 }
+let funnelMode = 'ads';
+function goalText(n, goal) { return goal ? 'Obiettivo ' + grp(n) + ' su ' + grp(goal) + ' chiusi' : ''; }
+function renderCold(d, monthName) {
+  const c = d.cold;
+  setText('fnTitle', 'Cold call di ' + monthName);
+  if (!c) { setText('fnMeta', ''); setHTML('funnel', '<div class="none">La pipeline COLD CALL non risponde.</div>'); return; }
+  setText('fnMeta', [goalText(c.closed, d.goals && d.goals.cold), 'provvigione Thomas ' + money0(c.fee)].filter(Boolean).join(', '));
+  setHTML('funnel',
+    '<div class="fowner">Thomas · chiamate</div>' +
+    fstep('Agenzie chiamate', c.called, null, '', grp(c.toCall) + ' da chiamare', 0) +
+    fstep('Discovery fissate', c.discoBooked, pct(c.discoBooked, c.called), 'dei chiamati', '', 10) +
+    fstep('Discovery fatte', c.discoDone, pct(c.discoDone, c.discoDone + c.discoNoShow), 'show', plural(c.discoNoShow, 'no show', 'no show'), 70) +
+    '<div class="fowner">Samuele · demo e chiusura</div>' +
+    fstep('Demo', c.demoDone, pct(c.demoDone, c.demoDone + c.demoNoShow), 'show', plural(c.demoNoShow, 'no show', 'no show'), 70) +
+    fstep('Chiusi', c.closed, pct(c.closed, c.demoDone), 'chiusura', money0(c.cashed), 30));
+}
+function setFunnel(m) { funnelMode = m; if (data) renderFunnel(data); }
 function renderFunnel(d) {
   const mo = d.month, f = d.funnel, monthName = mo.label.split(' ')[0];
+  $('fAds').classList.toggle('on', funnelMode === 'ads');
+  $('fCold').classList.toggle('on', funnelMode === 'cold');
+  if (funnelMode === 'cold') { renderCold(d, monthName); return; }
   setText('fnTitle', f ? 'Funnel dei ' + grp(f.leads) + ' lead di ' + monthName : 'Funnel dei lead di ' + monthName);
   if (!f) { setText('fnMeta', ''); setHTML('funnel', '<div class="none">GoHighLevel non risponde.</div>'); return; }
   const conv = pct(f.closed, f.leads);
-  setText('fnMeta', (conv != null ? 'Da lead a cliente ' + conv + '%' : 'Nessun lead in questo mese') + (f.unknown ? ', ' + plural(f.unknown, 'perso', 'persi') + ' senza storico' : ''));
+  setText('fnMeta', (conv != null ? 'Da lead a cliente ' + conv + '%' : 'Nessun lead in questo mese') + (f.unknown ? ', ' + plural(f.unknown, 'perso', 'persi') + ' senza storico' : '') + (d.goals ? '. ' + goalText(f.closed, d.goals.ads) : ''));
   setHTML('funnel',
     '<div class="fowner">Thomas · setting</div>' +
     fstep('Discovery fissate', f.discoBooked, pct(f.discoBooked, f.leads), 'dei lead', '', 40) +
@@ -1220,6 +1323,8 @@ $('mPrev').onclick = () => refresh(shift(curMonth, -1));
 $('mNext').onclick = () => { if (!$('mNext').disabled) refresh(shift(curMonth, 1)); };
 $('pipe').onclick = (e) => { const r = e.target.closest('.srow'); if (r && !tvMode) toggleStage(r.dataset.id); };
 $('pipe').onkeydown = (e) => { const r = e.target.closest('.srow'); if (r && !tvMode && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleStage(r.dataset.id); } };
+$('fAds').onclick = () => setFunnel('ads');
+$('fCold').onclick = () => setFunnel('cold');
 $('vToday').onclick = () => setView({ mode: 'today', day: '' });
 $('vMonth').onclick = () => setView({ mode: 'month', day: '' });
 $('tileMonth').onclick = () => setView({ mode: 'month', day: '' });
