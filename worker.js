@@ -10,7 +10,7 @@ export { GestionaleStore };
 
 // Pagine tolte dal sito: chi ha un vecchio link finisce sulla home invece che su una pagina vuota.
 const REMOVED = [ "/provegestionale", "/ahmis", "/stefanobonuccelli", "/consulting", "/agenti", "/webinar",
-  "/chi-siamo", "/metodo", "/garanzia", "/risultati", "/incarichi-immobiliari", "/lavora-con-noi", "/grazie", "/tv"];
+  "/metodo", "/garanzia", "/risultati", "/incarichi-immobiliari", "/lavora-con-noi", "/grazie", "/tv"];
 function isRemoved(path) {
   const p = path.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   return REMOVED.some((r) => p === r || p.startsWith(r + "/"));
@@ -76,6 +76,11 @@ export default {
       if (/^\/guida[\s_-]*gratuita(\.html)?\/?$/i.test(gp) && url.pathname !== "/guidagratuita") {
         return Response.redirect(`${url.origin}/guidagratuita${url.search}`, 301);
       }
+    }
+
+    // "Chi siamo" era prima su Google per "Samuele Diotti": ora porta alla sua pagina, così la posizione non si perde.
+    if (/^\/(chi-siamo|samuele[-_]?diotti)(\.html)?\/?$/i.test(url.pathname) && url.pathname !== "/samuele-diotti") {
+      return Response.redirect(`${url.origin}/samuele-diotti`, 301);
     }
 
     if (isRemoved(url.pathname)) {
